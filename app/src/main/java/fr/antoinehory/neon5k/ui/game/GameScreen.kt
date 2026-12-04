@@ -65,6 +65,7 @@ import fr.antoinehory.neon5k.ui.components.AchievementToastBanner
 import fr.antoinehory.neon5k.ui.components.CyberCutShape
 import fr.antoinehory.neon5k.ui.components.CyberPanel
 import fr.antoinehory.neon5k.ui.components.EntropyBadgeDialog
+import fr.antoinehory.neon5k.ui.components.NeonLongPressTooltip
 import fr.antoinehory.neon5k.ui.components.PixelButton
 import fr.antoinehory.neon5k.ui.components.PixelDiceCanvas
 import fr.antoinehory.neon5k.ui.components.PixelIconCanvas
@@ -440,6 +441,7 @@ private fun GameTopBar(
     ) {
         PixelButton(
             text = "MENU",
+            tooltipText = "Retour à l'écran d'accueil",
             icon = PixelIconId.BACK,
             onClick = onNavigateHome,
             filled = false,
@@ -470,97 +472,122 @@ private fun GameTopBar(
         ) {
             // Sélecteur de vitesse & Pause rapide pour les bots
             if (hasBotsInMatch) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon.copy(alpha = 0.16f) else colors.surface,
-                            CyberCutShape
-                        )
-                        .border(
-                            1.dp,
-                            if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon.copy(alpha = 0.7f),
-                            CyberCutShape
-                        )
-                        .clickable(onClick = onCycleBotSpeed)
-                        .padding(horizontal = 7.dp, vertical = 6.dp)
+                NeonLongPressTooltip(
+                    tooltipText = "Vitesse des bots : ${botSpeed.labelFr} (touchez pour changer)",
+                    accentColor = if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon
                 ) {
-                    Text(
-                        text = botSpeed.badgeText,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon
-                    )
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon.copy(alpha = 0.16f) else colors.surface,
+                                CyberCutShape
+                            )
+                            .border(
+                                1.dp,
+                                if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon.copy(alpha = 0.7f),
+                                CyberCutShape
+                            )
+                            .clickable(onClick = onCycleBotSpeed)
+                            .padding(horizontal = 7.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = botSpeed.badgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon
+                        )
+                    }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .background(
-                            if (isBotPaused) colors.alertNeon.copy(alpha = 0.2f) else colors.surface,
-                            CyberCutShape
-                        )
-                        .border(
-                            1.dp,
-                            if (isBotPaused) colors.alertNeon else colors.secondaryNeon.copy(alpha = 0.7f),
-                            CyberCutShape
-                        )
-                        .clickable(onClick = onToggleBotPause)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                NeonLongPressTooltip(
+                    tooltipText = if (isBotPaused) "Reprendre le tour des bots IA" else "Mettre en pause les bots IA",
+                    accentColor = if (isBotPaused) colors.alertNeon else colors.secondaryNeon
                 ) {
-                    Text(
-                        text = if (isBotPaused) "▶" else "⏸",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isBotPaused) colors.alertNeon else colors.secondaryNeon
-                    )
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                if (isBotPaused) colors.alertNeon.copy(alpha = 0.2f) else colors.surface,
+                                CyberCutShape
+                            )
+                            .border(
+                                1.dp,
+                                if (isBotPaused) colors.alertNeon else colors.secondaryNeon.copy(alpha = 0.7f),
+                                CyberCutShape
+                            )
+                            .clickable(onClick = onToggleBotPause)
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = if (isBotPaused) "▶" else "⏸",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isBotPaused) colors.alertNeon else colors.secondaryNeon
+                        )
+                    }
                 }
             }
 
             // Bouton Journal / Historique des lancers & paliers
-            Box(
-                modifier = Modifier
-                    .background(colors.surface, CyberCutShape)
-                    .border(1.dp, colors.secondaryNeon.copy(alpha = 0.7f), CyberCutShape)
-                    .clickable(onClick = onOpenHistory)
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
+            NeonLongPressTooltip(
+                tooltipText = "Journal complet des lancers et des paliers d'encoches",
+                accentColor = colors.secondaryNeon
             ) {
-                Text(
-                    text = "LOG",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.secondaryNeon
-                )
-            }
-
-            // Bouton Aide Règles
-            Box(
-                modifier = Modifier
-                    .background(colors.surface, CyberCutShape)
-                    .border(1.dp, colors.primaryNeon.copy(alpha = 0.7f), CyberCutShape)
-                    .clickable(onClick = onOpenRules)
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "?",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.primaryNeon
-                )
-            }
-
-            if (snapshot != null) {
                 Box(
                     modifier = Modifier
                         .background(colors.surface, CyberCutShape)
-                        .border(1.dp, colors.secondaryNeon.copy(alpha = 0.6f), CyberCutShape)
-                        .clickable(onClick = onOpenEntropy)
-                        .padding(horizontal = 7.dp, vertical = 6.dp)
+                        .border(1.dp, colors.secondaryNeon.copy(alpha = 0.7f), CyberCutShape)
+                        .clickable(onClick = onOpenHistory)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = snapshot.shortHashHex,
+                        text = "LOG",
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.secondaryNeon,
-                        maxLines = 1
+                        fontWeight = FontWeight.Bold,
+                        color = colors.secondaryNeon
                     )
+                }
+            }
+
+            // Bouton Aide Règles
+            NeonLongPressTooltip(
+                tooltipText = "Aide rapide des règles du 5000 et barème actif",
+                accentColor = colors.primaryNeon
+            ) {
+                Box(
+                    modifier = Modifier
+                        .background(colors.surface, CyberCutShape)
+                        .border(1.dp, colors.primaryNeon.copy(alpha = 0.7f), CyberCutShape)
+                        .clickable(onClick = onOpenRules)
+                        .padding(horizontal = 9.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = "?",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.primaryNeon
+                    )
+                }
+            }
+
+            if (snapshot != null) {
+                NeonLongPressTooltip(
+                    tooltipText = "Trace d'entropie SHA-256 du dernier lancer (${snapshot.shortHashHex})",
+                    accentColor = colors.secondaryNeon
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .background(colors.surface, CyberCutShape)
+                            .border(1.dp, colors.secondaryNeon.copy(alpha = 0.6f), CyberCutShape)
+                            .clickable(onClick = onOpenEntropy)
+                            .padding(horizontal = 7.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = snapshot.shortHashHex,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.secondaryNeon,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

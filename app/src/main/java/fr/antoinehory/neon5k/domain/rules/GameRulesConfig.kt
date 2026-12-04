@@ -277,3 +277,12 @@ data class GameRulesConfig(
         }
     }
 }
+
+/**
+ * Profil de règles favori sauvegardé par l'utilisateur (nom personnalisé + configuration complète).
+ */
+data class SavedRulesFavorite(
+    val id: String,
+    val name: String,
+    val rules: GameRulesConfig
+)

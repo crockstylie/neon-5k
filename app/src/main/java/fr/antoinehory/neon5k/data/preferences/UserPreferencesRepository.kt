@@ -10,17 +10,23 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import fr.antoinehory.neon5k.domain.ai.BotSpeed
+import fr.antoinehory.neon5k.domain.model.PlayerType
+import fr.antoinehory.neon5k.domain.model.SetupPlayerConfig
 import fr.antoinehory.neon5k.domain.rules.BumpOpponentMode
 import fr.antoinehory.neon5k.domain.rules.FiveOfAKindMode
 import fr.antoinehory.neon5k.domain.rules.FourOfAKindMode
 import fr.antoinehory.neon5k.domain.rules.GameRulesConfig
 import fr.antoinehory.neon5k.domain.rules.RulesPreset
+import fr.antoinehory.neon5k.domain.rules.SavedRulesFavorite
 import fr.antoinehory.neon5k.domain.rules.ThreeStrikesMode
 import fr.antoinehory.neon5k.domain.theme.CyberPalette
 import fr.antoinehory.neon5k.domain.theme.CyberThemePreset
 import fr.antoinehory.neon5k.domain.theme.DiceVisualStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
 
 private val Context.neon5kDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "neon5k_user_preferences"
@@ -42,7 +48,9 @@ data class UserPreferences(
     val botSpeed: BotSpeed = BotSpeed.NORMAL,
     val hasCompletedFirstRollTutorial: Boolean = false,
     val shareAnonymousAiLogs: Boolean = false,
-    val favoriteRules: GameRulesConfig = GameRulesConfig.CLASSIC_5_DICE
+    val favoriteRules: GameRulesConfig = GameRulesConfig.CLASSIC_5_DICE,
+    val lastSetupPlayers: List<SetupPlayerConfig> = DEFAULT_SETUP_PLAYERS,
+    val savedRulesFavorites: List<SavedRulesFavorite> = emptyList()
 ) {
     /** Palette active résolue (soit le preset choisi, soit la palette custom de l'utilisateur). */
     val activePalette: CyberPalette
@@ -51,11 +59,18 @@ data class UserPreferences(
         } else {
             CyberPalette.fromPreset(themePreset)
         }
+
+    companion object {
+        val DEFAULT_SETUP_PLAYERS: List<SetupPlayerConfig> = listOf(
+            SetupPlayerConfig(name = "JOUEUR 1", type = PlayerType.HUMAN),
+            SetupPlayerConfig(name = "CYBER-BOT #2", type = PlayerType.BOT_BALANCED)
+        )
+    }
 }
 
 /**
  * Repository DataStore gérant la persistance réactive du thème, des couleurs sur-mesure,
- * du style de dés, des options ergonomiques et des règles favorites.
+ * du style de dés, des options ergonomiques, de la mémoire des réglages de partie et des favoris nommés.
  */
 class UserPreferencesRepository(
     context: Context
@@ -91,9 +106,9 @@ class UserPreferencesRepository(
                 ?.let { runCatching { RulesPreset.valueOf(it) }.getOrNull() }
                 ?: RulesPreset.CLASSIC_5_DICE,
             diceCount = (prefs[KEY_RULES_DICE_COUNT] ?: 5).coerceIn(5, 6),
-            targetScore = prefs[KEY_RULES_TARGET_SCORE] ?: 5000,
-            openingThreshold = prefs[KEY_RULES_OPENING] ?: 750,
-            minTurnScoreAfterOpening = prefs[KEY_RULES_MIN_TURN_AFTER_OPENING] ?: 0,
+            targetScore = (prefs[KEY_RULES_TARGET_SCORE] ?: 5000).coerceIn(1000, 10000),
+            openingThreshold = (prefs[KEY_RULES_OPENING] ?: 750).coerceAtLeast(0),
+            minTurnScoreAfterOpening = (prefs[KEY_RULES_MIN_TURN_AFTER_OPENING] ?: 0).coerceAtLeast(0),
             requireMultipleOf100ToBank = prefs[KEY_RULES_REQUIRE_ROUND_100] ?: false,
             finalSprintLast1000InOneTurn = prefs[KEY_RULES_FINAL_SPRINT_1000] ?: false,
             exactFinishRequired = prefs[KEY_RULES_EXACT_FINISH] ?: true,
@@ -108,10 +123,10 @@ class UserPreferencesRepository(
             },
             instantWinOnFiveOnes = prefs[KEY_RULES_INSTANT_WIN_FIVE_ONES]
                 ?: (rawFiveKind == FiveOfAKindMode.INSTANT_WIN_ON_ONES),
-            straightScore = prefs[KEY_RULES_STRAIGHT] ?: 1500,
-            fullStraight6DiceScore = prefs[KEY_RULES_FULL_STRAIGHT_6] ?: 2500,
-            threePairsScore = prefs[KEY_RULES_THREE_PAIRS] ?: 1000,
-            fullHouseBonus = prefs[KEY_RULES_FULL_HOUSE] ?: 0,
+            straightScore = (prefs[KEY_RULES_STRAIGHT] ?: 1500).coerceAtLeast(0),
+            fullStraight6DiceScore = (prefs[KEY_RULES_FULL_STRAIGHT_6] ?: 2500).coerceAtLeast(0),
+            threePairsScore = (prefs[KEY_RULES_THREE_PAIRS] ?: 1000).coerceAtLeast(0),
+            fullHouseBonus = (prefs[KEY_RULES_FULL_HOUSE] ?: 0).coerceAtLeast(0),
             piggybackEnabled = prefs[KEY_RULES_PIGGYBACK] ?: false,
             bumpOpponentMode = prefs[KEY_RULES_BUMP_MODE]
                 ?.let { runCatching { BumpOpponentMode.valueOf(it) }.getOrNull() }
@@ -124,6 +139,15 @@ class UserPreferencesRepository(
         val botSpeed = prefs[KEY_BOT_SPEED]
             ?.let { runCatching { BotSpeed.valueOf(it) }.getOrNull() }
             ?: BotSpeed.NORMAL
+
+        val lastSetupPlayers = prefs[KEY_LAST_SETUP_PLAYERS_JSON]
+            ?.let { decodeSetupPlayers(it) }
+            ?.takeIf { it.isNotEmpty() }
+            ?: UserPreferences.DEFAULT_SETUP_PLAYERS
+
+        val savedRulesFavorites = prefs[KEY_SAVED_RULES_FAVORITES_JSON]
+            ?.let { decodeSavedRulesFavorites(it) }
+            ?: emptyList()
 
         UserPreferences(
             themePreset = themePreset,
@@ -138,7 +162,9 @@ class UserPreferencesRepository(
             botSpeed = botSpeed,
             hasCompletedFirstRollTutorial = prefs[KEY_FIRST_ROLL_TUTORIAL_DONE] ?: false,
             shareAnonymousAiLogs = prefs[KEY_SHARE_AI_LOGS] ?: false,
-            favoriteRules = favoriteRules
+            favoriteRules = favoriteRules,
+            lastSetupPlayers = lastSetupPlayers,
+            savedRulesFavorites = savedRulesFavorites
         )
     }
 
@@ -222,6 +248,179 @@ class UserPreferencesRepository(
         }
     }
 
+    suspend fun saveLastSetupPlayers(players: List<SetupPlayerConfig>) {
+        if (players.isEmpty()) return
+        val sanitized = players.take(8)
+        dataStore.edit { prefs ->
+            prefs[KEY_LAST_SETUP_PLAYERS_JSON] = encodeSetupPlayers(sanitized)
+        }
+    }
+
+    suspend fun saveNamedRulesFavorite(name: String, rules: GameRulesConfig) {
+        val trimmedName = name.trim().take(28)
+        if (trimmedName.isEmpty()) return
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_SAVED_RULES_FAVORITES_JSON]
+                ?.let { decodeSavedRulesFavorites(it) }
+                ?.toMutableList()
+                ?: mutableListOf()
+
+            val existingIdx = current.indexOfFirst { it.name.equals(trimmedName, ignoreCase = true) }
+            val normalizedRules = rules.copy(preset = RulesPreset.CUSTOM)
+            if (existingIdx >= 0) {
+                current[existingIdx] = current[existingIdx].copy(
+                    name = trimmedName,
+                    rules = normalizedRules
+                )
+            } else {
+                current.add(
+                    SavedRulesFavorite(
+                        id = "fav-${UUID.randomUUID()}",
+                        name = trimmedName,
+                        rules = normalizedRules
+                    )
+                )
+            }
+            prefs[KEY_SAVED_RULES_FAVORITES_JSON] = encodeSavedRulesFavorites(current.takeLast(12))
+        }
+    }
+
+    suspend fun deleteNamedRulesFavorite(favoriteId: String) {
+        dataStore.edit { prefs ->
+            val current = prefs[KEY_SAVED_RULES_FAVORITES_JSON]
+                ?.let { decodeSavedRulesFavorites(it) }
+                ?.filterNot { it.id == favoriteId }
+                ?: emptyList()
+            prefs[KEY_SAVED_RULES_FAVORITES_JSON] = encodeSavedRulesFavorites(current)
+        }
+    }
+
+    private fun encodeSetupPlayers(players: List<SetupPlayerConfig>): String {
+        val arr = JSONArray()
+        players.forEach { p ->
+            arr.put(
+                JSONObject().apply {
+                    put("name", p.name)
+                    put("type", p.type.name)
+                }
+            )
+        }
+        return arr.toString()
+    }
+
+    private fun decodeSetupPlayers(json: String): List<SetupPlayerConfig> = runCatching {
+        val arr = JSONArray(json)
+        buildList {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val type = obj.optString("type")
+                    .let { runCatching { PlayerType.valueOf(it) }.getOrNull() }
+                    ?: PlayerType.HUMAN
+                val name = obj.optString("name", "")
+                add(SetupPlayerConfig(name = name, type = type))
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    private fun encodeSavedRulesFavorites(favorites: List<SavedRulesFavorite>): String {
+        val arr = JSONArray()
+        favorites.forEach { fav ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", fav.id)
+                    put("name", fav.name)
+                    put("rules", encodeRulesToJson(fav.rules))
+                }
+            )
+        }
+        return arr.toString()
+    }
+
+    private fun decodeSavedRulesFavorites(json: String): List<SavedRulesFavorite> = runCatching {
+        val arr = JSONArray(json)
+        buildList {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id").ifBlank { "fav-$i" }
+                val name = obj.optString("name").trim()
+                val rulesObj = obj.optJSONObject("rules") ?: continue
+                if (name.isNotEmpty()) {
+                    add(
+                        SavedRulesFavorite(
+                            id = id,
+                            name = name,
+                            rules = decodeRulesFromJson(rulesObj)
+                        )
+                    )
+                }
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    private fun encodeRulesToJson(rules: GameRulesConfig): JSONObject = JSONObject().apply {
+        put("preset", rules.preset.name)
+        put("diceCount", rules.diceCount)
+        put("targetScore", rules.targetScore)
+        put("openingThreshold", rules.openingThreshold)
+        put("minTurnScoreAfterOpening", rules.minTurnScoreAfterOpening)
+        put("requireMultipleOf100ToBank", rules.requireMultipleOf100ToBank)
+        put("finalSprintLast1000InOneTurn", rules.finalSprintLast1000InOneTurn)
+        put("exactFinishRequired", rules.exactFinishRequired)
+        put("mandatoryRerollOnHotDice", rules.mandatoryRerollOnHotDice)
+        put("fourOfAKindMode", rules.fourOfAKindMode.name)
+        put("fiveOfAKindMode", rules.fiveOfAKindMode.name)
+        put("instantWinOnFiveOnes", rules.instantWinOnFiveOnes)
+        put("straightScore", rules.straightScore)
+        put("fullStraight6DiceScore", rules.fullStraight6DiceScore)
+        put("threePairsScore", rules.threePairsScore)
+        put("fullHouseBonus", rules.fullHouseBonus)
+        put("piggybackEnabled", rules.piggybackEnabled)
+        put("bumpOpponentMode", rules.bumpOpponentMode.name)
+        put("threeStrikesMode", rules.threeStrikesMode.name)
+    }
+
+    private fun decodeRulesFromJson(obj: JSONObject): GameRulesConfig {
+        val rawFiveKind = obj.optString("fiveOfAKindMode")
+            .let { runCatching { FiveOfAKindMode.valueOf(it) }.getOrNull() }
+            ?: FiveOfAKindMode.QUAD_TRIPLE
+        return GameRulesConfig(
+            preset = obj.optString("preset")
+                .let { runCatching { RulesPreset.valueOf(it) }.getOrNull() }
+                ?: RulesPreset.CUSTOM,
+            diceCount = obj.optInt("diceCount", 5).coerceIn(5, 6),
+            targetScore = obj.optInt("targetScore", 5000).coerceIn(1000, 10000),
+            openingThreshold = obj.optInt("openingThreshold", 750).coerceAtLeast(0),
+            minTurnScoreAfterOpening = obj.optInt("minTurnScoreAfterOpening", 0).coerceAtLeast(0),
+            requireMultipleOf100ToBank = obj.optBoolean("requireMultipleOf100ToBank", false),
+            finalSprintLast1000InOneTurn = obj.optBoolean("finalSprintLast1000InOneTurn", false),
+            exactFinishRequired = obj.optBoolean("exactFinishRequired", true),
+            mandatoryRerollOnHotDice = obj.optBoolean("mandatoryRerollOnHotDice", true),
+            fourOfAKindMode = obj.optString("fourOfAKindMode")
+                .let { runCatching { FourOfAKindMode.valueOf(it) }.getOrNull() }
+                ?: FourOfAKindMode.DOUBLE_TRIPLE,
+            fiveOfAKindMode = if (rawFiveKind == FiveOfAKindMode.INSTANT_WIN_ON_ONES) {
+                FiveOfAKindMode.QUAD_TRIPLE
+            } else {
+                rawFiveKind
+            },
+            instantWinOnFiveOnes = obj.optBoolean(
+                "instantWinOnFiveOnes",
+                rawFiveKind == FiveOfAKindMode.INSTANT_WIN_ON_ONES
+            ),
+            straightScore = obj.optInt("straightScore", 1500).coerceAtLeast(0),
+            fullStraight6DiceScore = obj.optInt("fullStraight6DiceScore", 2500).coerceAtLeast(0),
+            threePairsScore = obj.optInt("threePairsScore", 1000).coerceAtLeast(0),
+            fullHouseBonus = obj.optInt("fullHouseBonus", 0).coerceAtLeast(0),
+            piggybackEnabled = obj.optBoolean("piggybackEnabled", false),
+            bumpOpponentMode = obj.optString("bumpOpponentMode")
+                .let { runCatching { BumpOpponentMode.valueOf(it) }.getOrNull() }
+                ?: BumpOpponentMode.DISABLED,
+            threeStrikesMode = obj.optString("threeStrikesMode")
+                .let { runCatching { ThreeStrikesMode.valueOf(it) }.getOrNull() }
+                ?: ThreeStrikesMode.DISABLED
+        )
+    }
+
     companion object {
         private val KEY_THEME_PRESET = stringPreferencesKey("theme_preset")
         private val KEY_CUSTOM_BG = longPreferencesKey("custom_bg_argb")
@@ -260,5 +459,8 @@ class UserPreferencesRepository(
         private val KEY_RULES_PIGGYBACK = booleanPreferencesKey("rules_piggyback")
         private val KEY_RULES_BUMP_MODE = stringPreferencesKey("rules_bump_mode")
         private val KEY_RULES_THREE_STRIKES_MODE = stringPreferencesKey("rules_three_strikes_mode")
+
+        private val KEY_LAST_SETUP_PLAYERS_JSON = stringPreferencesKey("last_setup_players_json")
+        private val KEY_SAVED_RULES_FAVORITES_JSON = stringPreferencesKey("saved_rules_favorites_json")
     }
 }

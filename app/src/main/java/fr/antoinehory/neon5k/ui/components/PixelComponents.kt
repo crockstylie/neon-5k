@@ -1,9 +1,12 @@
 package fr.antoinehory.neon5k.ui.components
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,28 +18,44 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import fr.antoinehory.neon5k.domain.model.EntropySnapshot
 import fr.antoinehory.neon5k.ui.theme.LocalNeon5KColors
+import kotlinx.coroutines.delay
 import kotlin.math.floor
 
 /**
@@ -390,7 +409,113 @@ fun NeonSubScreenTopBar(
 }
 
 /**
- * Bouton principal à bordure néon, coins chanfreinés et icône Pixel Art optionnelle.
+ * Enveloppe réutilisable affichant une infobulle Cyberpunk (tooltip) avec l'intitulé complet lors d'un appui long.
+ *
+ * - Observe le geste sur [PointerEventPass.Initial] sans interférer avec les clics courts ni le défilement vertical.
+ * - Consomme le relâchement après un appui long afin de ne pas déclencher l'action du bouton par erreur.
+ * - Propage intégralement les contraintes de taille (`propagateMinConstraints = true`) afin de respecter
+ *   `Modifier.weight(1f)`, `Modifier.fillMaxWidth()` et le dimensionnement naturel dans `FlowRow`.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NeonLongPressTooltip(
+    tooltipText: String,
+    modifier: Modifier = Modifier,
+    accentColor: Color = LocalNeon5KColors.current.primaryNeon,
+    content: @Composable () -> Unit
+) {
+    val colors = LocalNeon5KColors.current
+    val view = LocalView.current
+    var showTooltip by remember { mutableStateOf(false) }
+    var tooltipVersion by remember { mutableIntStateOf(0) }
+    val positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+        positioning = TooltipAnchorPosition.Above,
+        spacingBetweenTooltipAndAnchor = 6.dp
+    )
+
+    LaunchedEffect(showTooltip, tooltipVersion) {
+        if (showTooltip) {
+            delay(2600L)
+            showTooltip = false
+        }
+    }
+
+    Box(
+        modifier = modifier.pointerInput(tooltipText) {
+            if (tooltipText.isBlank()) return@pointerInput
+            val longPressTimeout = viewConfiguration.longPressTimeoutMillis
+            val touchSlop = viewConfiguration.touchSlop
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val downPos = down.position
+                var cancelledOrMoved = false
+                try {
+                    withTimeout(longPressTimeout) {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            if (change == null || !change.pressed) {
+                                cancelledOrMoved = true
+                                break
+                            }
+                            if ((change.position - downPos).getDistance() > touchSlop) {
+                                cancelledOrMoved = true
+                                break
+                            }
+                        }
+                    }
+                } catch (_: PointerEventTimeoutCancellationException) {
+                    if (!cancelledOrMoved) {
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        showTooltip = true
+                        tooltipVersion++
+                        // Consomme la suite du geste jusqu'au relâchement pour ne pas déclencher onClick
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            if (change == null) break
+                            change.consume()
+                            if (!change.pressed) break
+                        }
+                    }
+                }
+            }
+        },
+        propagateMinConstraints = true
+    ) {
+        content()
+
+        if (showTooltip && tooltipText.isNotBlank()) {
+            Popup(
+                popupPositionProvider = positionProvider,
+                onDismissRequest = { showTooltip = false },
+                properties = PopupProperties(focusable = false)
+            ) {
+                Surface(
+                    shape = CyberCutShape,
+                    color = colors.background.copy(alpha = 0.96f),
+                    border = BorderStroke(1.2.dp, accentColor),
+                    shadowElevation = 8.dp,
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp)
+                        .widthIn(max = 280.dp)
+                ) {
+                    Text(
+                        text = tooltipText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textPrimary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bouton principal à bordure néon, coins chanfreinés, icône Pixel Art optionnelle
+ * et infobulle (tooltip) automatique à l'appui long affichant son intitulé complet.
  */
 @Composable
 fun PixelButton(
@@ -400,89 +525,95 @@ fun PixelButton(
     enabled: Boolean = true,
     accentColor: Color = LocalNeon5KColors.current.primaryNeon,
     filled: Boolean = true,
-    icon: PixelIconId? = null
+    icon: PixelIconId? = null,
+    tooltipText: String? = null
 ) {
     val colors = LocalNeon5KColors.current
     val effectiveTint = if (enabled) accentColor else colors.textMuted.copy(alpha = 0.4f)
+    val resolvedTooltip = tooltipText ?: text
 
-    if (filled) {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            shape = CyberCutShape,
-            border = BorderStroke(
-                width = 1.5.dp,
-                color = if (enabled) accentColor else colors.textMuted.copy(alpha = 0.3f)
-            ),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = accentColor.copy(alpha = 0.22f),
-                contentColor = accentColor,
-                disabledContainerColor = colors.surface.copy(alpha = 0.4f),
-                disabledContentColor = colors.textMuted.copy(alpha = 0.4f)
-            ),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
-            modifier = modifier
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+    NeonLongPressTooltip(
+        tooltipText = resolvedTooltip,
+        accentColor = accentColor,
+        modifier = modifier
+    ) {
+        if (filled) {
+            Button(
+                onClick = onClick,
+                enabled = enabled,
+                shape = CyberCutShape,
+                border = BorderStroke(
+                    width = 1.5.dp,
+                    color = if (enabled) accentColor else colors.textMuted.copy(alpha = 0.3f)
+                ),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor.copy(alpha = 0.22f),
+                    contentColor = accentColor,
+                    disabledContainerColor = colors.surface.copy(alpha = 0.4f),
+                    disabledContentColor = colors.textMuted.copy(alpha = 0.4f)
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp)
             ) {
-                if (icon != null) {
-                    PixelIconCanvas(
-                        icon = icon,
-                        tint = effectiveTint,
-                        iconSize = 15.dp
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (icon != null) {
+                        PixelIconCanvas(
+                            icon = icon,
+                            tint = effectiveTint,
+                            iconSize = 15.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = text.uppercase(),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
                 }
-                Text(
-                    text = text.uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
             }
-        }
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            enabled = enabled,
-            shape = CyberCutShape,
-            border = BorderStroke(
-                width = 1.dp,
-                color = if (enabled) accentColor.copy(alpha = 0.80f) else colors.textMuted.copy(alpha = 0.25f)
-            ),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = colors.surface.copy(alpha = 0.55f),
-                contentColor = accentColor,
-                disabledContentColor = colors.textMuted.copy(alpha = 0.4f)
-            ),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            modifier = modifier
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+        } else {
+            OutlinedButton(
+                onClick = onClick,
+                enabled = enabled,
+                shape = CyberCutShape,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (enabled) accentColor.copy(alpha = 0.80f) else colors.textMuted.copy(alpha = 0.25f)
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = colors.surface.copy(alpha = 0.55f),
+                    contentColor = accentColor,
+                    disabledContentColor = colors.textMuted.copy(alpha = 0.4f)
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                if (icon != null) {
-                    PixelIconCanvas(
-                        icon = icon,
-                        tint = effectiveTint,
-                        iconSize = 14.dp
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (icon != null) {
+                        PixelIconCanvas(
+                            icon = icon,
+                            tint = effectiveTint,
+                            iconSize = 14.dp
+                        )
+                        Spacer(modifier = Modifier.width(7.dp))
+                    }
+                    Text(
+                        text = text.uppercase(),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.width(7.dp))
                 }
-                Text(
-                    text = text.uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
             }
         }
     }

@@ -101,6 +101,13 @@ fun NeonNavHost(
                 NeonDestination.SETUP -> {
                     SetupScreen(
                         initialRules = preferences.favoriteRules,
+                        initialPlayers = preferences.lastSetupPlayers,
+                        savedFavorites = preferences.savedRulesFavorites,
+                        leftHandedMode = preferences.leftHandedMode,
+                        onRulesChanged = gameViewModel::updateSetupRules,
+                        onPlayersChanged = gameViewModel::updateSetupPlayers,
+                        onSaveFavorite = gameViewModel::saveRulesFavorite,
+                        onDeleteFavorite = gameViewModel::deleteRulesFavorite,
                         onBack = { destination = NeonDestination.HOME },
                         onLaunchMatch = { rules, players ->
                             gameViewModel.startMatch(rules = rules, players = players)

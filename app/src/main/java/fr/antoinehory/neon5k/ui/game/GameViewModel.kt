@@ -33,6 +33,7 @@ import fr.antoinehory.neon5k.domain.model.MatchState
 import fr.antoinehory.neon5k.domain.model.MoveValidationError
 import fr.antoinehory.neon5k.domain.model.PlayerState
 import fr.antoinehory.neon5k.domain.model.PlayerType
+import fr.antoinehory.neon5k.domain.model.SetupPlayerConfig
 import fr.antoinehory.neon5k.domain.model.TurnPhase
 import fr.antoinehory.neon5k.domain.rules.BumpOpponentMode
 import fr.antoinehory.neon5k.domain.rules.DiceScorer
@@ -282,6 +283,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             preferencesRepository.saveFavoriteRules(rules)
+            preferencesRepository.saveLastSetupPlayers(
+                players.map { SetupPlayerConfig(name = it.name, type = it.type) }
+            )
             gameRepository.saveMatchState(newMatch)
         }
         scheduleBotTurnIfNeeded(newMatch)
@@ -463,6 +467,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setBotSpeed(speed: BotSpeed) {
         viewModelScope.launch { preferencesRepository.setBotSpeed(speed) }
+    }
+
+    fun updateSetupRules(rules: GameRulesConfig) {
+        viewModelScope.launch { preferencesRepository.saveFavoriteRules(rules) }
+    }
+
+    fun updateSetupPlayers(players: List<SetupPlayerConfig>) {
+        viewModelScope.launch { preferencesRepository.saveLastSetupPlayers(players) }
+    }
+
+    fun saveRulesFavorite(name: String, rules: GameRulesConfig) {
+        viewModelScope.launch { preferencesRepository.saveNamedRulesFavorite(name, rules) }
+    }
+
+    fun deleteRulesFavorite(favoriteId: String) {
+        viewModelScope.launch { preferencesRepository.deleteNamedRulesFavorite(favoriteId) }
     }
 
     private fun playSound(cue: SoundCue) {

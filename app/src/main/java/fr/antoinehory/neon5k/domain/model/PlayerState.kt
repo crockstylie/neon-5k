@@ -12,6 +12,14 @@ enum class PlayerType {
 }
 
 /**
+ * Configuration persistée d'un emplacement joueur dans l'écran de paramétrage (`SetupScreen`).
+ */
+data class SetupPlayerConfig(
+    val name: String,
+    val type: PlayerType
+)
+
+/**
  * Palier de score sur la feuille de match d'un joueur (Score Checkpoint), mémorisant
  * le score atteint et le nombre d'encoches (`strikes` / `✕` : `0..2`) accumulées sur cette ligne.
  *
