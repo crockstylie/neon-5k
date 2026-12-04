@@ -1,70 +1,98 @@
 <en-US>
-🔧 Neon 5K v1.0.5 — Google Play Games v2 Fix:
-• Fixed Play Games Project ID & Achievement IDs resolution on Play Store language packs (fr/en/es/pt).
-• Restored reliable Play Games sign-in overlay and cloud achievement synchronization.
+✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
+• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
+• Auto-saved match setup & players + named Favorite rule presets.
+• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
+• Sticky live dice preview in Themes & Dice + long-press button tooltips.
 </en-US>
 <en-AU>
-🔧 Neon 5K v1.0.5 — Google Play Games v2 Fix:
-• Fixed Play Games Project ID & Achievement IDs resolution on Play Store language packs (fr/en/es/pt).
-• Restored reliable Play Games sign-in overlay and cloud achievement synchronization.
+✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
+• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
+• Auto-saved match setup & players + named Favorite rule presets.
+• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
+• Sticky live dice preview in Themes & Dice + long-press button tooltips.
 </en-AU>
 <en-CA>
-🔧 Neon 5K v1.0.5 — Google Play Games v2 Fix:
-• Fixed Play Games Project ID & Achievement IDs resolution on Play Store language packs (fr/en/es/pt).
-• Restored reliable Play Games sign-in overlay and cloud achievement synchronization.
+✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
+• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
+• Auto-saved match setup & players + named Favorite rule presets.
+• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
+• Sticky live dice preview in Themes & Dice + long-press button tooltips.
 </en-CA>
 <en-GB>
-🔧 Neon 5K v1.0.5 — Google Play Games v2 Fix:
-• Fixed Play Games Project ID & Achievement IDs resolution on Play Store language packs (fr/en/es/pt).
-• Restored reliable Play Games sign-in overlay and cloud achievement synchronization.
+✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
+• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
+• Auto-saved match setup & players + named Favorite rule presets.
+• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
+• Sticky live dice preview in Themes & Dice + long-press button tooltips.
 </en-GB>
 <en-IN>
-🔧 Neon 5K v1.0.5 — Google Play Games v2 Fix:
-• Fixed Play Games Project ID & Achievement IDs resolution on Play Store language packs (fr/en/es/pt).
-• Restored reliable Play Games sign-in overlay and cloud achievement synchronization.
+✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
+• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
+• Auto-saved match setup & players + named Favorite rule presets.
+• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
+• Sticky live dice preview in Themes & Dice + long-press button tooltips.
 </en-IN>
 <en-SG>
-🔧 Neon 5K v1.0.5 — Google Play Games v2 Fix:
-• Fixed Play Games Project ID & Achievement IDs resolution on Play Store language packs (fr/en/es/pt).
-• Restored reliable Play Games sign-in overlay and cloud achievement synchronization.
+✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
+• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
+• Auto-saved match setup & players + named Favorite rule presets.
+• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
+• Sticky live dice preview in Themes & Dice + long-press button tooltips.
 </en-SG>
 <en-ZA>
-🔧 Neon 5K v1.0.5 — Google Play Games v2 Fix:
-• Fixed Play Games Project ID & Achievement IDs resolution on Play Store language packs (fr/en/es/pt).
-• Restored reliable Play Games sign-in overlay and cloud achievement synchronization.
+✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
+• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
+• Auto-saved match setup & players + named Favorite rule presets.
+• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
+• Sticky live dice preview in Themes & Dice + long-press button tooltips.
 </en-ZA>
 <es-419>
-🔧 Neon 5K v1.0.5 — Corrección Google Play Juegos v2:
-• Corregida la resolución del ID de proyecto y de los 20 logros en los paquetes de idioma de Play Store.
-• Restaurada la superposición de inicio de sesión y la sincronización en la nube.
+✨ Neon 5K v1.0.6 — Interfaz depurada y ergonomía:
+• Tablero más limpio por defecto (marcas ✕ siempre visibles) y un Easter Egg secreto para desbloquear el Modo Experto.
+• Memoria automática de jugadores/reglas y perfiles Favoritos.
+• Deslizadores para puntaje objetivo y variantes, botones +50/×100 lado a lado, botón Iniciar flotante (diestro/zurdo) y nombres dinámicos de bots.
+• Vista previa fija de dados en Temas y tooltips al mantener pulsado.
 </es-419>
 <es-ES>
-🔧 Neon 5K v1.0.5 — Corrección Google Play Juegos v2:
-• Corregida la resolución del ID de proyecto y de los 20 logros en los paquetes de idioma de Play Store.
-• Restaurada la superposición de inicio de sesión y la sincronización en la nube.
+✨ Neon 5K v1.0.6 — Interfaz depurada y ergonomía:
+• Tablero más limpio por defecto (marcas ✕ siempre visibles) y un Easter Egg secreto para desbloquear el Modo Experto.
+• Memoria automática de jugadores/reglas y perfiles Favoritos.
+• Deslizadores para puntuación objetivo y variantes, botones +50/×100 lado a lado, botón Iniciar flotante (diestro/zurdo) y nombres dinámicos de bots.
+• Vista previa fija de dados en Temas y tooltips al mantener pulsado.
 </es-ES>
 <es-US>
-🔧 Neon 5K v1.0.5 — Corrección Google Play Juegos v2:
-• Corregida la resolución del ID de proyecto y de los 20 logros en los paquetes de idioma de Play Store.
-• Restaurada la superposición de inicio de sesión y la sincronización en la nube.
+✨ Neon 5K v1.0.6 — Interfaz depurada y ergonomía:
+• Tablero más limpio por defecto (marcas ✕ siempre visibles) y un Easter Egg secreto para desbloquear el Modo Experto.
+• Memoria automática de jugadores/reglas y perfiles Favoritos.
+• Deslizadores para puntaje objetivo y variantes, botones +50/×100 lado a lado, botón Iniciar flotante (diestro/zurdo) y nombres dinámicos de bots.
+• Vista previa fija de dados en Temas y tooltips al mantener pulsado.
 </es-US>
 <fr-CA>
-🔧 Neon 5K v1.0.5 — Correctif Google Play Jeux v2 :
-• Correction de la résolution de l'ID projet et des 20 succès Play Jeux sur les packs de langue Play Store.
-• Rétablissement de l'overlay de connexion et de la synchronisation cloud des succès.
+✨ Neon 5K v1.0.6 — Interface épurée & ergonomie :
+• Plateau allégé par défaut (encoches ✕ toujours visibles) + un nouvel Easter Egg secret pour débloquer le Mode Expert !
+• Mémoire automatique des réglages/joueurs et sauvegarde de Favoris.
+• Curseurs précis (score cible et variantes), boutons +50/×100 côte à côte, bouton Démarrer flottant (droitier/gaucher) et nommage dynamique des bots.
+• Aperçu fixe des dés dans Thèmes & Dés + infobulles à l'appui long.
 </fr-CA>
 <fr-FR>
-🔧 Neon 5K v1.0.5 — Correctif Google Play Jeux v2 :
-• Correction de la résolution de l'ID projet et des 20 succès Play Jeux sur les packs de langue Play Store.
-• Rétablissement de l'overlay de connexion et de la synchronisation cloud des succès.
+✨ Neon 5K v1.0.6 — Interface épurée & ergonomie :
+• Plateau allégé par défaut (encoches ✕ toujours visibles) + un nouvel Easter Egg secret pour débloquer le Mode Expert !
+• Mémoire automatique des réglages/joueurs et sauvegarde de Favoris.
+• Curseurs précis (score cible et variantes), boutons +50/×100 côte à côte, bouton Démarrer flottant (droitier/gaucher) et nommage dynamique des bots.
+• Aperçu fixe des dés dans Thèmes & Dés + infobulles à l'appui long.
 </fr-FR>
 <pt-BR>
-🔧 Neon 5K v1.0.5 — Correção Google Play Jogos v2:
-• Corrigida a resolução do ID do projeto e das 20 conquistas nos pacotes de idioma da Play Store.
-• Restaurada a sobreposição de login e a sincronização na nuvem.
+✨ Neon 5K v1.0.6 — Interface limpa e ergonomia:
+• Tabuleiro mais limpo por padrão (marcas ✕ sempre visíveis) + novo Easter Egg secreto para desbloquear o Modo Expert!
+• Memória automática de jogadores/regras e perfis Favoritos.
+• Controles deslizantes para meta e variantes, botões +50/×100 lado a lado, botão Iniciar flutuante (destro/canhoto) e nomes dinâmicos de bots.
+• Prévia fixa dos dados em Temas e dicas ao segurar nos botões.
 </pt-BR>
 <pt-PT>
-🔧 Neon 5K v1.0.5 — Correção Google Play Jogos v2:
-• Corrigida a resolução do ID do projeto e das 20 conquistas nos pacotes de idioma da Play Store.
-• Restaurada a sobreposição de login e a sincronização na nuvem.
+✨ Neon 5K v1.0.6 — Interface limpa e ergonomia:
+• Tabuleiro mais limpo por predefinição (marcas ✕ sempre visíveis) + novo Easter Egg secreto para desbloquear o Modo Expert!
+• Memória automática de jogadores/regras e perfis Favoritos.
+• Controlos deslizantes para meta e variantes, botões +50/×100 lado a lado, botão Iniciar flutuante (destro/canhoto) e nomes dinâmicos de bots.
+• Pré-visualização fixa dos dados em Temas e tooltips ao premir longamente.
 </pt-PT>
