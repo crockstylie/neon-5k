@@ -79,6 +79,11 @@ fun NeonNavHost(
                 NeonDestination.HOME -> {
                     HomeScreen(
                         hasActiveMatch = uiState.hasActiveMatch,
+                        expertModeEnabled = preferences.expertModeEnabled,
+                        expertModeUnlocked = preferences.expertModeUnlocked,
+                        onSetExpertMode = { enabled ->
+                            gameViewModel.setExpertMode(enabled = enabled, unlockIfEnabling = true)
+                        },
                         onResumeMatch = { destination = NeonDestination.GAME },
                         onStartQuickMatch = {
                             gameViewModel.startMatch(
@@ -141,6 +146,9 @@ fun NeonNavHost(
                         onSelectBotSpeed = gameViewModel::setBotSpeed,
                         onToggleShakeToRoll = gameViewModel::setShakeToRollEnabled,
                         onToggleKeepScreenOn = gameViewModel::setKeepScreenOn,
+                        onToggleExpertMode = { enabled ->
+                            gameViewModel.setExpertMode(enabled = enabled, unlockIfEnabling = true)
+                        },
                         onBack = { destination = NeonDestination.HOME }
                     )
                 }
@@ -154,6 +162,7 @@ fun NeonNavHost(
                         playGamesStatus = playGamesStatus,
                         decisionLogsCount = decisionLogsCount,
                         exportStatusMessageFr = uiState.exportStatusMessageFr,
+                        expertModeEnabled = preferences.expertModeEnabled,
                         onOpenPlayGamesAchievements = gameViewModel::openPlayGamesAchievements,
                         onSyncPlayGamesNow = gameViewModel::syncPlayGamesNow,
                         onExportDataset = gameViewModel::exportAiDataset,

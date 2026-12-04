@@ -47,6 +47,8 @@ data class UserPreferences(
     val soundEnabled: Boolean = true,
     val botSpeed: BotSpeed = BotSpeed.NORMAL,
     val hasCompletedFirstRollTutorial: Boolean = false,
+    val expertModeUnlocked: Boolean = false,
+    val expertModeEnabled: Boolean = false,
     val shareAnonymousAiLogs: Boolean = false,
     val favoriteRules: GameRulesConfig = GameRulesConfig.CLASSIC_5_DICE,
     val lastSetupPlayers: List<SetupPlayerConfig> = DEFAULT_SETUP_PLAYERS,
@@ -161,6 +163,8 @@ class UserPreferencesRepository(
             soundEnabled = prefs[KEY_SOUND_ENABLED] ?: true,
             botSpeed = botSpeed,
             hasCompletedFirstRollTutorial = prefs[KEY_FIRST_ROLL_TUTORIAL_DONE] ?: false,
+            expertModeUnlocked = prefs[KEY_EXPERT_MODE_UNLOCKED] ?: false,
+            expertModeEnabled = prefs[KEY_EXPERT_MODE_ENABLED] ?: false,
             shareAnonymousAiLogs = prefs[KEY_SHARE_AI_LOGS] ?: false,
             favoriteRules = favoriteRules,
             lastSetupPlayers = lastSetupPlayers,
@@ -218,6 +222,15 @@ class UserPreferencesRepository(
 
     suspend fun setFirstRollTutorialCompleted(completed: Boolean = true) {
         dataStore.edit { it[KEY_FIRST_ROLL_TUTORIAL_DONE] = completed }
+    }
+
+    suspend fun setExpertMode(enabled: Boolean, unlockIfEnabling: Boolean = true) {
+        dataStore.edit { prefs ->
+            prefs[KEY_EXPERT_MODE_ENABLED] = enabled
+            if (enabled && unlockIfEnabling) {
+                prefs[KEY_EXPERT_MODE_UNLOCKED] = true
+            }
+        }
     }
 
     suspend fun setShareAnonymousAiLogs(enabled: Boolean) {
@@ -438,6 +451,8 @@ class UserPreferencesRepository(
         private val KEY_SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         private val KEY_BOT_SPEED = stringPreferencesKey("bot_speed")
         private val KEY_FIRST_ROLL_TUTORIAL_DONE = booleanPreferencesKey("first_roll_tutorial_done")
+        private val KEY_EXPERT_MODE_UNLOCKED = booleanPreferencesKey("expert_mode_unlocked")
+        private val KEY_EXPERT_MODE_ENABLED = booleanPreferencesKey("expert_mode_enabled")
         private val KEY_SHARE_AI_LOGS = booleanPreferencesKey("share_anonymous_ai_logs")
 
         private val KEY_RULES_PRESET = stringPreferencesKey("rules_preset")

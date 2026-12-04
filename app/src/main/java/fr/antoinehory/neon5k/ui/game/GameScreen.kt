@@ -159,6 +159,8 @@ fun GameScreen(
         activePlayer.type == PlayerType.HUMAN &&
         turn.phase == TurnPhase.SELECTING_DICE
 
+    val isExpertMode = preferences.expertModeEnabled
+
     val screenModifier = if (preferences.keepScreenOn) {
         modifier.fillMaxSize().keepScreenOn()
     } else {
@@ -193,6 +195,7 @@ fun GameScreen(
                             match = match,
                             isBotPaused = uiState.isBotPaused,
                             botSpeed = preferences.botSpeed,
+                            isExpertMode = isExpertMode,
                             onNavigateHome = {
                                 triggerHaptic()
                                 onNavigateHome()
@@ -223,6 +226,7 @@ fun GameScreen(
                             activePlayerIndex = turn.activePlayerIndex,
                             targetScore = match.rules.targetScore,
                             threeStrikesMode = match.rules.threeStrikesMode,
+                            isExpertMode = isExpertMode,
                             compact = true
                         )
                         TurnStatusPanel(
@@ -231,18 +235,26 @@ fun GameScreen(
                             isBotThinking = uiState.isBotThinking,
                             isBotPaused = uiState.isBotPaused,
                             errorBannerFr = uiState.errorBannerFr,
+                            isExpertMode = isExpertMode,
                             compact = true
                         )
-                        TurnAndCheckpointsHistoryPanel(
-                            match = match,
-                            activePlayer = activePlayer,
-                            maxEntriesVisible = 2,
-                            onOpenFullHistory = {
-                                triggerHaptic()
-                                onEvent(GameUiEvent.ToggleHistoryDialog)
-                            },
-                            modifier = Modifier.weight(1f, fill = true)
-                        )
+                        if (isExpertMode) {
+                            TurnAndCheckpointsHistoryPanel(
+                                match = match,
+                                activePlayer = activePlayer,
+                                maxEntriesVisible = 2,
+                                onOpenFullHistory = {
+                                    triggerHaptic()
+                                    onEvent(GameUiEvent.ToggleHistoryDialog)
+                                },
+                                modifier = Modifier.weight(1f, fill = true)
+                            )
+                        } else if (match.rules.threeStrikesMode != ThreeStrikesMode.DISABLED) {
+                            SimpleNotchesStrip(
+                                activePlayer = activePlayer,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 }
 
@@ -264,6 +276,7 @@ fun GameScreen(
                             activePlayer = activePlayer,
                             rollTriggerCounter = uiState.rollTriggerCounter,
                             isBotThinking = uiState.isBotThinking,
+                            isExpertMode = isExpertMode,
                             compact = true,
                             onToggleDie = { idx ->
                                 triggerHaptic()
@@ -315,6 +328,7 @@ fun GameScreen(
                         match = match,
                         isBotPaused = uiState.isBotPaused,
                         botSpeed = preferences.botSpeed,
+                        isExpertMode = isExpertMode,
                         onNavigateHome = {
                             triggerHaptic()
                             onNavigateHome()
@@ -345,6 +359,7 @@ fun GameScreen(
                         activePlayerIndex = turn.activePlayerIndex,
                         targetScore = match.rules.targetScore,
                         threeStrikesMode = match.rules.threeStrikesMode,
+                        isExpertMode = isExpertMode,
                         compact = false
                     )
                     TurnStatusPanel(
@@ -353,23 +368,33 @@ fun GameScreen(
                         isBotThinking = uiState.isBotThinking,
                         isBotPaused = uiState.isBotPaused,
                         errorBannerFr = uiState.errorBannerFr,
+                        isExpertMode = isExpertMode,
                         compact = false
                     )
                 }
 
-                // 2. Zone Centrale : Historique en direct des lancers & Paliers d'encoches (✕)
-                TurnAndCheckpointsHistoryPanel(
-                    match = match,
-                    activePlayer = activePlayer,
-                    maxEntriesVisible = 3,
-                    onOpenFullHistory = {
-                        triggerHaptic()
-                        onEvent(GameUiEvent.ToggleHistoryDialog)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp)
-                )
+                // 2. Zone Centrale : Historique + Paliers (Expert) ou bandeau Encoches compact (Épuré)
+                if (isExpertMode) {
+                    TurnAndCheckpointsHistoryPanel(
+                        match = match,
+                        activePlayer = activePlayer,
+                        maxEntriesVisible = 3,
+                        onOpenFullHistory = {
+                            triggerHaptic()
+                            onEvent(GameUiEvent.ToggleHistoryDialog)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                    )
+                } else if (match.rules.threeStrikesMode != ThreeStrikesMode.DISABLED) {
+                    SimpleNotchesStrip(
+                        activePlayer = activePlayer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                    )
+                }
 
                 // 3. Zone Basse (verrouillée en hauteur pour que les dés ne bougent jamais)
                 Column(
@@ -390,6 +415,7 @@ fun GameScreen(
                         activePlayer = activePlayer,
                         rollTriggerCounter = uiState.rollTriggerCounter,
                         isBotThinking = uiState.isBotThinking,
+                        isExpertMode = isExpertMode,
                         compact = false,
                         onToggleDie = { idx ->
                             triggerHaptic()
@@ -423,6 +449,7 @@ private fun GameTopBar(
     match: MatchState,
     isBotPaused: Boolean,
     botSpeed: BotSpeed,
+    isExpertMode: Boolean,
     onNavigateHome: () -> Unit,
     onOpenRules: () -> Unit,
     onOpenHistory: () -> Unit,
@@ -458,44 +485,55 @@ private fun GameTopBar(
                 color = colors.primaryNeon,
                 maxLines = 1
             )
-            Text(
-                text = "OUV. ${match.rules.openingThreshold} • ${match.rules.diceCount} DÉS",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textMuted,
-                maxLines = 1
-            )
+            if (isExpertMode) {
+                Text(
+                    text = "OUV. ${match.rules.openingThreshold} • ${match.rules.diceCount} DÉS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            } else if (match.rules.openingThreshold > 0) {
+                Text(
+                    text = "OUV. ${match.rules.openingThreshold}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textMuted,
+                    maxLines = 1
+                )
+            }
         }
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Sélecteur de vitesse & Pause rapide pour les bots
+            // Sélecteur de vitesse (Mode Expert) & Pause rapide pour les bots
             if (hasBotsInMatch) {
-                NeonLongPressTooltip(
-                    tooltipText = "Vitesse des bots : ${botSpeed.labelFr} (touchez pour changer)",
-                    accentColor = if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon.copy(alpha = 0.16f) else colors.surface,
-                                CyberCutShape
-                            )
-                            .border(
-                                1.dp,
-                                if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon.copy(alpha = 0.7f),
-                                CyberCutShape
-                            )
-                            .clickable(onClick = onCycleBotSpeed)
-                            .padding(horizontal = 7.dp, vertical = 6.dp)
+                if (isExpertMode) {
+                    NeonLongPressTooltip(
+                        tooltipText = "Vitesse des bots : ${botSpeed.labelFr} (touchez pour changer)",
+                        accentColor = if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon
                     ) {
-                        Text(
-                            text = botSpeed.badgeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon
-                        )
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon.copy(alpha = 0.16f) else colors.surface,
+                                    CyberCutShape
+                                )
+                                .border(
+                                    1.dp,
+                                    if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon.copy(alpha = 0.7f),
+                                    CyberCutShape
+                                )
+                                .clickable(onClick = onCycleBotSpeed)
+                                .padding(horizontal = 7.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = botSpeed.badgeText,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (botSpeed != BotSpeed.NORMAL) colors.primaryNeon else colors.secondaryNeon
+                            )
+                        }
                     }
                 }
 
@@ -527,24 +565,26 @@ private fun GameTopBar(
                 }
             }
 
-            // Bouton Journal / Historique des lancers & paliers
-            NeonLongPressTooltip(
-                tooltipText = "Journal complet des lancers et des paliers d'encoches",
-                accentColor = colors.secondaryNeon
-            ) {
-                Box(
-                    modifier = Modifier
-                        .background(colors.surface, CyberCutShape)
-                        .border(1.dp, colors.secondaryNeon.copy(alpha = 0.7f), CyberCutShape)
-                        .clickable(onClick = onOpenHistory)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
+            // Bouton Journal / Historique des lancers & paliers (Mode Expert)
+            if (isExpertMode) {
+                NeonLongPressTooltip(
+                    tooltipText = "Journal complet des lancers et des paliers d'encoches",
+                    accentColor = colors.secondaryNeon
                 ) {
-                    Text(
-                        text = "LOG",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.secondaryNeon
-                    )
+                    Box(
+                        modifier = Modifier
+                            .background(colors.surface, CyberCutShape)
+                            .border(1.dp, colors.secondaryNeon.copy(alpha = 0.7f), CyberCutShape)
+                            .clickable(onClick = onOpenHistory)
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "LOG",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.secondaryNeon
+                        )
+                    }
                 }
             }
 
@@ -569,7 +609,7 @@ private fun GameTopBar(
                 }
             }
 
-            if (snapshot != null) {
+            if (isExpertMode && snapshot != null) {
                 NeonLongPressTooltip(
                     tooltipText = "Trace d'entropie SHA-256 du dernier lancer (${snapshot.shortHashHex})",
                     accentColor = colors.secondaryNeon
@@ -604,6 +644,7 @@ private fun AutoCenteredPlayerCarousel(
     activePlayerIndex: Int,
     targetScore: Int,
     threeStrikesMode: ThreeStrikesMode,
+    isExpertMode: Boolean,
     compact: Boolean
 ) {
     val colors = LocalNeon5KColors.current
@@ -684,7 +725,7 @@ private fun AutoCenteredPlayerCarousel(
                                 color = colors.secondaryNeon,
                                 modifier = Modifier.padding(start = 4.dp)
                             )
-                        } else if (botProfile != null) {
+                        } else if (isExpertMode && botProfile != null) {
                             Text(
                                 text = "BOT",
                                 style = MaterialTheme.typography.labelSmall,
@@ -700,7 +741,7 @@ private fun AutoCenteredPlayerCarousel(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         Text(
-                            text = "${player.score}",
+                            text = player.score.toString(),
                             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = if (isActive) colors.textPrimary else colors.textPrimary.copy(alpha = 0.8f),
@@ -722,10 +763,11 @@ private fun AutoCenteredPlayerCarousel(
                                 repeat((3 - player.consecutiveBusts).coerceIn(0, 3)) { append("·") }
                             }
                             append(" • [").append(strikesVisual).append("]")
-                        } else if (player.consecutiveBusts > 0) {
+                        } else if (isExpertMode && player.consecutiveBusts > 0) {
                             append(" • Nuls: ").append(player.consecutiveBusts)
                         }
-                        if (player.previousScore > 0 &&
+                        if (isExpertMode &&
+                            player.previousScore > 0 &&
                             (threeStrikesMode == ThreeStrikesMode.REVERT_TO_PREVIOUS_PERSIST_STRIKES ||
                                 threeStrikesMode == ThreeStrikesMode.REVERT_TO_PREVIOUS_CLEAR_STRIKES)
                         ) {
@@ -761,6 +803,7 @@ private fun TurnStatusPanel(
     isBotThinking: Boolean,
     isBotPaused: Boolean,
     errorBannerFr: String?,
+    isExpertMode: Boolean,
     compact: Boolean
 ) {
     val colors = LocalNeon5KColors.current
@@ -782,19 +825,25 @@ private fun TurnStatusPanel(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "TOUR #${turn.turnNumber} // ${activePlayer.name.uppercase()}",
+                        text = if (isExpertMode) {
+                            "TOUR #${turn.turnNumber} // ${activePlayer.name.uppercase()}"
+                        } else {
+                            activePlayer.name.uppercase()
+                        },
                         style = MaterialTheme.typography.labelLarge,
                         color = colors.primaryNeon,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "Verrouillé : ${turn.bankedInTurn} pts  •  Sélection : +${turn.selectedPoints} pts",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (isExpertMode || (turn.bankedInTurn > 0 && turn.selectedPoints > 0)) {
+                        Text(
+                            text = "Verrouillé : ${turn.bankedInTurn} pts  •  Sélection : +${turn.selectedPoints} pts",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -845,6 +894,60 @@ private fun TurnStatusPanel(
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.alertNeon,
                     maxLines = 2
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Bandeau compact du **Mode Épuré** affichant uniquement les **Encoches (`✕`) & Paliers**
+ * du joueur actif afin de conserver une lisibilité immédiate sans la surcharge du journal live.
+ */
+@Composable
+private fun SimpleNotchesStrip(
+    activePlayer: PlayerState,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalNeon5KColors.current
+    val checkpoints = activePlayer.normalizedCheckpoints()
+    val hasDanger = activePlayer.consecutiveBusts >= 2
+
+    Row(
+        modifier = modifier
+            .background(colors.surface.copy(alpha = 0.72f), CyberCutShape)
+            .border(
+                width = 1.dp,
+                color = if (hasDanger) colors.alertNeon else colors.primaryNeon.copy(alpha = 0.4f),
+                shape = CyberCutShape
+            )
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "ENCOCHES :",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = if (hasDanger) colors.alertNeon else colors.secondaryNeon
+        )
+        if (checkpoints.isEmpty()) {
+            val zeroStrikes = buildStrikesString(activePlayer.consecutiveBusts)
+            CheckpointChip(
+                label = "0 pt [$zeroStrikes]",
+                isCurrent = true,
+                hasDangerStrikes = hasDanger
+            )
+        } else {
+            checkpoints.forEachIndexed { idx, cp ->
+                val isTop = idx == checkpoints.lastIndex
+                val strikesCount = if (isTop) activePlayer.consecutiveBusts else cp.strikes
+                val strikesStr = buildStrikesString(strikesCount)
+                CheckpointChip(
+                    label = "${if (isTop) "▶ " else ""}${cp.score} [$strikesStr]",
+                    isCurrent = isTop,
+                    hasDangerStrikes = strikesCount >= 2
                 )
             }
         }
@@ -1045,6 +1148,7 @@ private fun DiceBoardPanel(
     activePlayer: PlayerState,
     rollTriggerCounter: Int,
     isBotThinking: Boolean,
+    isExpertMode: Boolean,
     compact: Boolean,
     onToggleDie: (Int) -> Unit,
     onSelectAll: () -> Unit
@@ -1070,7 +1174,11 @@ private fun DiceBoardPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "DÉS DU TOUR (${turn.dice.count { !it.isLocked }} LIBRES / ${match.rules.diceCount})",
+                    text = if (isExpertMode) {
+                        "DÉS DU TOUR (${turn.dice.count { !it.isLocked }} LIBRES / ${match.rules.diceCount})"
+                    } else {
+                        "DÉS (${turn.dice.count { !it.isLocked }} LIBRES)"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.textMuted,
                     maxLines = 1
@@ -1136,12 +1244,20 @@ private fun DiceBoardPanel(
                                     onClick = { onToggleDie(die.index) }
                                 )
                                 Text(
-                                    text = when {
-                                        die.isLocked -> "LOCK"
-                                        die.isSelected -> "GARDE"
-                                        die.canScoreOnCurrentRoll -> "SCORE"
-                                        die.face == 0 -> "PRÊT"
-                                        else -> "—"
+                                    text = if (isExpertMode) {
+                                        when {
+                                            die.isLocked -> "LOCK"
+                                            die.isSelected -> "GARDE"
+                                            die.canScoreOnCurrentRoll -> "SCORE"
+                                            die.face == 0 -> "PRÊT"
+                                            else -> "—"
+                                        }
+                                    } else {
+                                        when {
+                                            die.isLocked -> "BLOQUÉ"
+                                            die.isSelected -> "GARDÉ"
+                                            else -> " "
+                                        }
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = when {

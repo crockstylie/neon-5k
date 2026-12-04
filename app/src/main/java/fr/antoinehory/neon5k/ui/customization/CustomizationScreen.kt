@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -81,6 +83,7 @@ fun CustomizationScreen(
     onSelectBotSpeed: (BotSpeed) -> Unit,
     onToggleShakeToRoll: (Boolean) -> Unit,
     onToggleKeepScreenOn: (Boolean) -> Unit,
+    onToggleExpertMode: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -131,17 +134,18 @@ fun CustomizationScreen(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
+        // En-tête fixe (sticky) : barre de retour + aperçu en direct des 4 états de dés
         NeonSubScreenTopBar(
             title = "THÈMES & DÉS",
             icon = PixelIconId.PALETTE,
             onBack = onBack
         )
 
-        // 1. Aperçu temps réel des 4 états de dés (toujours tout en haut)
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // 1. Aperçu temps réel sticky des 4 états de dés (toujours visible pendant le défilement)
         CyberPanel(
             modifier = Modifier.fillMaxWidth(),
             borderColor = colors.primaryNeon
@@ -149,7 +153,7 @@ fun CustomizationScreen(
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "APERÇU EN DIRECT (SCORANT / SÉLECTIONNÉ / VERROUILLÉ / INACTIF)",
@@ -166,7 +170,7 @@ fun CustomizationScreen(
                             die = die,
                             rollTrigger = previewRollTick,
                             onClick = { previewRollTick++ },
-                            dieSize = 58.dp,
+                            dieSize = 52.dp,
                             styleOverride = preferences.diceStyle,
                             alwaysClickable = true
                         )
@@ -187,22 +191,31 @@ fun CustomizationScreen(
             }
         }
 
-        // 2. Style visuel des dés (placé juste entre l'aperçu des dés et les palettes !)
-        CyberPanel(
-            modifier = Modifier.fillMaxWidth(),
-            borderColor = colors.secondaryNeon.copy(alpha = 0.65f)
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Contenu scrollable sous le header sticky
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "STYLE DE RENDU DES DÉS (GRILLE 16×16)",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = colors.secondaryNeon
-                )
-                Text(
-                    text = "Changez de style en regardant l'aperçu juste au-dessus (touchez un dé pour tester sa rotation) :",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textMuted
-                )
+            // 2. Style visuel des dés (placé juste sous l'aperçu sticky)
+            CyberPanel(
+                modifier = Modifier.fillMaxWidth(),
+                borderColor = colors.secondaryNeon.copy(alpha = 0.65f)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "STYLE DE RENDU DES DÉS (GRILLE 16×16)",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.secondaryNeon
+                    )
+                    Text(
+                        text = "Changez de style en observant l'aperçu en direct fixé en haut (touchez un dé pour tester sa rotation) :",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textMuted
+                    )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DiceVisualStyle.entries.forEach { style ->
                         val isSelected = preferences.diceStyle == style
@@ -337,6 +350,15 @@ fun CustomizationScreen(
                     color = colors.primaryNeon
                 )
 
+                if (preferences.expertModeUnlocked) {
+                    PreferenceSwitchRow(
+                        title = "Mode Expert (Pilule Rouge)",
+                        subtitle = "Affiche l'entropie SHA-256, le journal live des lancers, la vitesse bots sur le plateau et l'onglet IA & Data.",
+                        checked = preferences.expertModeEnabled,
+                        onCheckedChange = onToggleExpertMode
+                    )
+                }
+
                 PreferenceSwitchRow(
                     title = "Effet Scanlines CRT",
                     subtitle = "Trame horizontale rétro subtile sur le terminal.",
@@ -406,6 +428,9 @@ fun CustomizationScreen(
                     onCheckedChange = onToggleKeepScreenOn
                 )
             }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

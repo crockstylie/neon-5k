@@ -490,6 +490,8 @@ fun SetupScreen(
                         minValue = 1000,
                         maxValue = 10000,
                         step = 50,
+                        highRangeThreshold = 5000,
+                        highRangeStep = 100,
                         valueLabel = "${formatScoreSpace(rules.targetScore)} pts",
                         onValueChange = { target ->
                             updateRulesCustom(persistImmediately = false) { it.copy(targetScore = target) }
@@ -781,8 +783,10 @@ fun SetupScreen(
 }
 
 /**
- * Curseur gradué Neon 5K avec affichage en direct de la valeur et boutons `-step` / `+step`
- * pour un réglage précis au pouce sur les plages larges (ex. 1 000..10 000 par paliers de 50).
+ * Curseur gradué Neon 5K avec affichage en direct de la valeur et boutons `-pas` / `+pas`
+ * pour un réglage précis au pouce sur les plages larges.
+ * Supporte un second pas plus large au-delà d'un seuil optionnel ([highRangeThreshold], [highRangeStep])
+ * — ex. Score cible par paliers de `50` entre `1 000` et `5 000`, puis de `100` entre `5 000` et `10 000`.
  */
 @Composable
 private fun PixelRuleSlider(
@@ -793,12 +797,42 @@ private fun PixelRuleSlider(
     step: Int,
     valueLabel: String,
     onValueChange: (Int) -> Unit,
-    onValueChangeFinished: () -> Unit
+    onValueChangeFinished: () -> Unit,
+    highRangeThreshold: Int? = null,
+    highRangeStep: Int = step
 ) {
     val colors = LocalNeon5KColors.current
     val safeMax = maxValue.coerceAtLeast(minValue + step)
     val clampedValue = value.coerceIn(minValue, safeMax)
-    val stepCount = ((safeMax - minValue) / step - 1).coerceAtLeast(0)
+    val decrementStep = if (highRangeThreshold != null && clampedValue > highRangeThreshold) {
+        highRangeStep
+    } else {
+        step
+    }
+    val incrementStep = if (highRangeThreshold != null && clampedValue >= highRangeThreshold) {
+        highRangeStep
+    } else {
+        step
+    }
+    val uniformStepCount = if (highRangeThreshold == null) {
+        (((safeMax - minValue) / step) - 1).coerceAtLeast(0)
+    } else {
+        0
+    }
+    // Évite les dizaines de points de graduation qui surchargent visuellement la piste sur les grandes plages
+    val sliderSteps = if (uniformStepCount in 1..30) uniformStepCount else 0
+
+    fun snapValue(raw: Float): Int {
+        return if (highRangeThreshold != null && raw > highRangeThreshold.toFloat()) {
+            val offset = raw - highRangeThreshold.toFloat()
+            val snapped = highRangeThreshold + (offset / highRangeStep).roundToInt() * highRangeStep
+            snapped.coerceIn(highRangeThreshold, safeMax)
+        } else {
+            val upper = highRangeThreshold?.coerceAtMost(safeMax) ?: safeMax
+            val snapped = minValue + ((raw - minValue) / step).roundToInt() * step
+            snapped.coerceIn(minValue, upper)
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
@@ -835,7 +869,7 @@ private fun PixelRuleSlider(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             NeonLongPressTooltip(
-                tooltipText = "Diminuer « $label » de $step",
+                tooltipText = "Diminuer « $label » de $decrementStep",
                 accentColor = colors.secondaryNeon
             ) {
                 Box(
@@ -847,7 +881,7 @@ private fun PixelRuleSlider(
                             CyberCutShape
                         )
                         .clickable(enabled = clampedValue > minValue) {
-                            val next = (clampedValue - step).coerceAtLeast(minValue)
+                            val next = (clampedValue - decrementStep).coerceAtLeast(minValue)
                             onValueChange(next)
                             onValueChangeFinished()
                         }
@@ -855,7 +889,7 @@ private fun PixelRuleSlider(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "-$step",
+                        text = "-$decrementStep",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (clampedValue > minValue) colors.secondaryNeon else colors.textMuted.copy(alpha = 0.4f)
@@ -866,15 +900,14 @@ private fun PixelRuleSlider(
             Slider(
                 value = clampedValue.toFloat(),
                 onValueChange = { raw ->
-                    val snapped = (((raw - minValue) / step).roundToInt() * step + minValue)
-                        .coerceIn(minValue, safeMax)
+                    val snapped = snapValue(raw)
                     if (snapped != clampedValue) {
                         onValueChange(snapped)
                     }
                 },
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = minValue.toFloat()..safeMax.toFloat(),
-                steps = stepCount,
+                steps = sliderSteps,
                 colors = SliderDefaults.colors(
                     thumbColor = colors.primaryNeon,
                     activeTrackColor = colors.primaryNeon,
@@ -886,7 +919,7 @@ private fun PixelRuleSlider(
             )
 
             NeonLongPressTooltip(
-                tooltipText = "Augmenter « $label » de $step",
+                tooltipText = "Augmenter « $label » de $incrementStep",
                 accentColor = colors.secondaryNeon
             ) {
                 Box(
@@ -898,7 +931,7 @@ private fun PixelRuleSlider(
                             CyberCutShape
                         )
                         .clickable(enabled = clampedValue < safeMax) {
-                            val next = (clampedValue + step).coerceAtMost(safeMax)
+                            val next = (clampedValue + incrementStep).coerceAtMost(safeMax)
                             onValueChange(next)
                             onValueChangeFinished()
                         }
@@ -906,7 +939,7 @@ private fun PixelRuleSlider(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "+$step",
+                        text = "+$incrementStep",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (clampedValue < safeMax) colors.secondaryNeon else colors.textMuted.copy(alpha = 0.4f)

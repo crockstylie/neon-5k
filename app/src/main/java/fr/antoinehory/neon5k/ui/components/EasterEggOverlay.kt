@@ -654,3 +654,168 @@ fun HoloAurebeshEasterEggDialog(
         }
     }
 }
+
+/**
+ * Easter Egg #4 (7 taps sur le logo `NEON 5K` de l'écran d'accueil — clin d'œil aux Options
+ * Développeur Android × Matrix) :
+ * Scène interactive « Pilule Rouge / Pilule Bleue » permettant de débloquer et d'activer
+ * le **Mode Expert** (entropie SHA-256, journal live des lancers, vitesse rapide bots,
+ * onglet IA & Dataset) ou de rester en **Mode Épuré**.
+ * Protégé par un délai anti-fermeture accidentelle ([EASTER_EGG_DISMISS_COOLDOWN_MS]).
+ */
+@Composable
+fun RedBluePillEasterEggDialog(
+    isExpertCurrentlyEnabled: Boolean,
+    isExpertAlreadyUnlocked: Boolean,
+    onChooseExpert: () -> Unit,
+    onChooseSimple: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val redPillNeon = Color(0xFFFF2A5F)
+    val bluePillNeon = Color(0xFF00D4FF)
+    val phosphorGreen = Color(0xFF39FF14)
+    val terminalBg = Color(0xFF04070B)
+
+    var isActionArmed by remember { mutableStateOf(false) }
+    var rollTick by remember { mutableIntStateOf(1) }
+
+    LaunchedEffect(Unit) {
+        delay(EASTER_EGG_DISMISS_COOLDOWN_MS)
+        isActionArmed = true
+    }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "matrix_rain")
+    val rainOffset by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "rain_offset"
+    )
+
+    Dialog(onDismissRequest = { if (isActionArmed) onDismiss() }) {
+        Surface(
+            shape = CyberCutShape,
+            color = terminalBg,
+            border = BorderStroke(2.dp, phosphorGreen)
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // Pluie matricielle pixelisée subtile en arrière-plan
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    val cols = 14
+                    val stepX = size.width / cols
+                    val block = 4.dp.toPx()
+                    for (c in 0 until cols) {
+                        val speedFactor = 0.65f + ((c * 37) % 10) * 0.08f
+                        val headY = (((rainOffset * speedFactor) + (c * 0.19f)) % 1.25f) * size.height
+                        for (trail in 0..5) {
+                            val y = headY - trail * (block * 2.4f)
+                            if (y in 0f..size.height) {
+                                val alpha = (0.24f - trail * 0.036f).coerceAtLeast(0.03f)
+                                drawRect(
+                                    color = phosphorGreen.copy(alpha = alpha),
+                                    topLeft = Offset(c * stepX + stepX * 0.35f, y),
+                                    size = Size(block, block)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "SECRET #4 // CHOISIS TA PILULE",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = phosphorGreen,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        PixelDiceCanvas(
+                            die = DieState(index = 0, face = 1, canScoreOnCurrentRoll = true),
+                            rollTrigger = rollTick,
+                            onClick = { rollTick++ },
+                            dieSize = 44.dp,
+                            styleOverride = DiceVisualStyle.NEON_WIREFRAME,
+                            alwaysClickable = true,
+                            customTint = bluePillNeon
+                        )
+                        Text(
+                            text = "VS",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = phosphorGreen
+                        )
+                        PixelDiceCanvas(
+                            die = DieState(index = 1, face = 6, canScoreOnCurrentRoll = true),
+                            rollTrigger = rollTick,
+                            onClick = { rollTick++ },
+                            dieSize = 44.dp,
+                            styleOverride = DiceVisualStyle.NEON_WIREFRAME,
+                            alwaysClickable = true,
+                            customTint = redPillNeon
+                        )
+                    }
+
+                    Text(
+                        text = "« C'est ta dernière chance, Runner.\n" +
+                            "La pilule bleue : interface Épurée, claire et zen.\n" +
+                            "La pilule rouge : Mode Expert — entropie SHA-256, journal live des lancers, vitesse bots rapide et laboratoire IA. »",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFE6FFF0),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        PixelButton(
+                            text = "PILULE BLEUE",
+                            tooltipText = "Mode Épuré : interface allégée et lisible d'un coup d'œil",
+                            filled = !isExpertCurrentlyEnabled,
+                            accentColor = bluePillNeon,
+                            onClick = {
+                                if (isActionArmed) onChooseSimple()
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        PixelButton(
+                            text = "PILULE ROUGE",
+                            tooltipText = "Débloquer et activer le Mode Expert complet",
+                            filled = isExpertCurrentlyEnabled || !isExpertAlreadyUnlocked,
+                            accentColor = redPillNeon,
+                            onClick = {
+                                if (isActionArmed) onChooseExpert()
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Text(
+                        text = if (isExpertAlreadyUnlocked) {
+                            "Statut actuel : ${if (isExpertCurrentlyEnabled) "MODE EXPERT ACTIF" else "MODE ÉPURÉ ACTIF"} • Modifiable aussi dans Thèmes & Dés."
+                        } else {
+                            "Prendre la Pilule Rouge débloque aussi l'interrupteur Épuré ↔ Expert dans Thèmes & Dés."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = phosphorGreen.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}

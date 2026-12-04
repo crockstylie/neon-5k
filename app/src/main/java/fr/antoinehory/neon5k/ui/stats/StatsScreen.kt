@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -85,6 +86,7 @@ fun StatsScreen(
     playGamesStatus: PlayGamesStatus,
     decisionLogsCount: Int,
     exportStatusMessageFr: String?,
+    expertModeEnabled: Boolean,
     onOpenPlayGamesAchievements: () -> Unit,
     onSyncPlayGamesNow: () -> Unit,
     onExportDataset: (uri: Uri, format: DatasetExportFormat) -> Unit,
@@ -93,7 +95,18 @@ fun StatsScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalNeon5KColors.current
+    val visibleTabs = if (expertModeEnabled) {
+        StatsTab.entries
+    } else {
+        StatsTab.entries.filter { it != StatsTab.AI_DATASET }
+    }
     var activeTab by rememberSaveable { mutableStateOf(StatsTab.TELEMETRY) }
+
+    LaunchedEffect(expertModeEnabled) {
+        if (!expertModeEnabled && activeTab == StatsTab.AI_DATASET) {
+            activeTab = StatsTab.TELEMETRY
+        }
+    }
 
     val jsonlLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(DatasetExportFormat.JSONL.mimeType)
@@ -126,12 +139,12 @@ fun StatsScreen(
             onBack = onBack
         )
 
-        // Barre d'onglets (Stats | Parties | Succès | IA & Data)
+        // Barre d'onglets (Stats | Parties | Succès [+ IA & Data en Mode Expert])
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            StatsTab.entries.forEach { tab ->
+            visibleTabs.forEach { tab ->
                 val selected = activeTab == tab
                 PixelButton(
                     text = tab.labelFr,
@@ -151,7 +164,8 @@ fun StatsScreen(
         when (activeTab) {
             StatsTab.TELEMETRY -> FunTelemetryTabContent(
                 stats = stats,
-                finishedMatches = finishedMatches
+                finishedMatches = finishedMatches,
+                expertModeEnabled = expertModeEnabled
             )
             StatsTab.MATCH_HISTORY -> MatchHistoryTabContent(
                 finishedMatches = finishedMatches
@@ -182,7 +196,8 @@ fun StatsScreen(
 @Composable
 private fun FunTelemetryTabContent(
     stats: PlayerStatsEntity,
-    finishedMatches: List<SavedMatchEntity>
+    finishedMatches: List<SavedMatchEntity>,
+    expertModeEnabled: Boolean
 ) {
     val colors = LocalNeon5KColors.current
     val winRatePercent = if (stats.matchesPlayed > 0) {
@@ -443,71 +458,73 @@ private fun FunTelemetryTabContent(
         }
     }
 
-    // 5. Entropie Matérielle SHA-256 & Graphique en Barres d'équité des faces 1..6
-    CyberPanel(modifier = Modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "AUDIT D'ÉQUITÉ SHA-256 & DISTRIBUTION DES FACES",
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.primaryNeon
-            )
+    // 5. Entropie Matérielle SHA-256 & Graphique en Barres d'équité des faces 1..6 (Mode Expert)
+    if (expertModeEnabled) {
+        CyberPanel(modifier = Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "AUDIT D'ÉQUITÉ SHA-256 & DISTRIBUTION DES FACES",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.primaryNeon
+                )
 
-            val pressSeconds = stats.totalTouchPressDurationMs / 1000.0
-            TelemetryKeyValueRow(
-                label = "Lancers effectués (Dés jetés)",
-                value = "${stats.totalRollsCount} lancers (${stats.totalIndividualDiceThrown} dés)",
-                valueColor = colors.textPrimary
-            )
-            TelemetryKeyValueRow(
-                label = "Lancers à la secousse physique",
-                value = "×${stats.shakeRollsCount}",
-                valueColor = colors.secondaryNeon
-            )
-            TelemetryKeyValueRow(
-                label = "Durée cumulée d'entropie tactile",
-                value = "${String.format(Locale.US, "%.2f", pressSeconds)} s",
-                valueColor = colors.primaryNeon
-            )
+                val pressSeconds = stats.totalTouchPressDurationMs / 1000.0
+                TelemetryKeyValueRow(
+                    label = "Lancers effectués (Dés jetés)",
+                    value = "${stats.totalRollsCount} lancers (${stats.totalIndividualDiceThrown} dés)",
+                    valueColor = colors.textPrimary
+                )
+                TelemetryKeyValueRow(
+                    label = "Lancers à la secousse physique",
+                    value = "×${stats.shakeRollsCount}",
+                    valueColor = colors.secondaryNeon
+                )
+                TelemetryKeyValueRow(
+                    label = "Durée cumulée d'entropie tactile",
+                    value = "${String.format(Locale.US, "%.2f", pressSeconds)} s",
+                    valueColor = colors.primaryNeon
+                )
 
-            Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
-            val faceCounts = listOf(
-                1 to stats.face1Count,
-                2 to stats.face2Count,
-                3 to stats.face3Count,
-                4 to stats.face4Count,
-                5 to stats.face5Count,
-                6 to stats.face6Count
-            )
-            val totalFaces = faceCounts.sumOf { it.second }.coerceAtLeast(1)
+                val faceCounts = listOf(
+                    1 to stats.face1Count,
+                    2 to stats.face2Count,
+                    3 to stats.face3Count,
+                    4 to stats.face4Count,
+                    5 to stats.face5Count,
+                    6 to stats.face6Count
+                )
+                val totalFaces = faceCounts.sumOf { it.second }.coerceAtLeast(1)
 
-            Text(
-                text = "GRAPHIQUE DES FACES 1 À 6 (LIGNE THÉORIQUE : 16.7 %)",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.secondaryNeon
-            )
+                Text(
+                    text = "GRAPHIQUE DES FACES 1 À 6 (LIGNE THÉORIQUE : 16.7 %)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.secondaryNeon
+                )
 
-            val faceBarItems = faceCounts.map { (face, count) ->
-                val pct = if (stats.totalIndividualDiceThrown > 0) {
-                    (count * 100.0) / totalFaces.toDouble()
-                } else {
-                    0.0
+                val faceBarItems = faceCounts.map { (face, count) ->
+                    val pct = if (stats.totalIndividualDiceThrown > 0) {
+                        (count * 100.0) / totalFaces.toDouble()
+                    } else {
+                        0.0
+                    }
+                    BarChartItem(
+                        label = "[$face]",
+                        value = count.toFloat(),
+                        topCaption = "${String.format(Locale.US, "%.1f", pct)}%",
+                        color = if (face == 1 || face == 5) colors.primaryNeon else colors.secondaryNeon
+                    )
                 }
-                BarChartItem(
-                    label = "[$face]",
-                    value = count.toFloat(),
-                    topCaption = "${String.format(Locale.US, "%.1f", pct)}%",
-                    color = if (face == 1 || face == 5) colors.primaryNeon else colors.secondaryNeon
+
+                CyberVerticalBarChart(
+                    items = faceBarItems,
+                    targetReferenceValue = if (stats.totalIndividualDiceThrown > 0) totalFaces / 6f else null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(135.dp)
                 )
             }
-
-            CyberVerticalBarChart(
-                items = faceBarItems,
-                targetReferenceValue = if (stats.totalIndividualDiceThrown > 0) totalFaces / 6f else null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(135.dp)
-            )
         }
     }
 }

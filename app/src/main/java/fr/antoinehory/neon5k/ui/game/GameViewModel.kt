@@ -461,6 +461,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferencesRepository.setKeepScreenOn(enabled) }
     }
 
+    fun setExpertMode(enabled: Boolean, unlockIfEnabling: Boolean = true) {
+        viewModelScope.launch {
+            preferencesRepository.setExpertMode(
+                enabled = enabled,
+                unlockIfEnabling = unlockIfEnabling
+            )
+        }
+    }
+
     fun setSoundEnabled(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setSoundEnabled(enabled) }
     }

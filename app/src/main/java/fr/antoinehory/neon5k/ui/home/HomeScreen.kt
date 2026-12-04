@@ -35,18 +35,24 @@ import fr.antoinehory.neon5k.ui.components.Matrix1337EasterEggDialog
 import fr.antoinehory.neon5k.ui.components.PixelButton
 import fr.antoinehory.neon5k.ui.components.PixelDiceCanvas
 import fr.antoinehory.neon5k.ui.components.PixelIconId
+import fr.antoinehory.neon5k.ui.components.RedBluePillEasterEggDialog
 import fr.antoinehory.neon5k.ui.components.StarWars42EasterEggDialog
 import fr.antoinehory.neon5k.ui.theme.LocalNeon5KColors
 
 /**
- * Écran d'accueil cyberpunk de Neon 5K (Lots 1 à 4+) :
+ * Écran d'accueil cyberpunk de Neon 5K (Lots 1 à 4.5+) :
  * - Boutons enrichis d'icônes Pixel Art `8×8` dédiées pour une lecture visuelle immédiate,
- * - Easter Egg #1 : 42 taps sur la zone des dés lance le générique spatial Star Wars "42" composé de dés du jeu,
- * - Easter Egg #2 : 13 taps sur le panneau d'entropie hybride ouvre le terminal secret "OVERCLOCK 1337".
+ * - Mode Épuré par défaut (masque le bandeau technique d'entropie),
+ * - Easter Egg #1 : 42 taps sur la zone des dés lance le générique spatial Star Wars "42",
+ * - Easter Egg #2 : 13 taps sur le panneau d'entropie hybride (Mode Expert) ouvre "OVERCLOCK 1337",
+ * - Easter Egg #4 : 7 taps sur le logo `NEON 5K` ouvre la scène Matrix "Pilule Rouge / Pilule Bleue" (Mode Expert).
  */
 @Composable
 fun HomeScreen(
     hasActiveMatch: Boolean,
+    expertModeEnabled: Boolean,
+    expertModeUnlocked: Boolean,
+    onSetExpertMode: (Boolean) -> Unit,
     onResumeMatch: () -> Unit,
     onStartQuickMatch: () -> Unit,
     onOpenSetup: () -> Unit,
@@ -65,6 +71,9 @@ fun HomeScreen(
     var entropyTapCount by remember { mutableIntStateOf(0) }
     var showMatrix1337EasterEgg by remember { mutableStateOf(false) }
 
+    var logoTapCount by remember { mutableIntStateOf(0) }
+    var showRedBluePillEasterEgg by remember { mutableStateOf(false) }
+
     fun onDiceZoneTapped() {
         val next = diceZoneTapCount + 1
         bannerRollTrigger++
@@ -73,6 +82,16 @@ fun HomeScreen(
             showStarWars42EasterEgg = true
         } else {
             diceZoneTapCount = next
+        }
+    }
+
+    fun onLogoTapped() {
+        val next = logoTapCount + 1
+        if (next >= 7) {
+            logoTapCount = 0
+            showRedBluePillEasterEgg = true
+        } else {
+            logoTapCount = next
         }
     }
 
@@ -85,6 +104,22 @@ fun HomeScreen(
     if (showMatrix1337EasterEgg) {
         Matrix1337EasterEggDialog(
             onDismiss = { showMatrix1337EasterEgg = false }
+        )
+    }
+
+    if (showRedBluePillEasterEgg) {
+        RedBluePillEasterEggDialog(
+            isExpertCurrentlyEnabled = expertModeEnabled,
+            isExpertAlreadyUnlocked = expertModeUnlocked,
+            onChooseExpert = {
+                onSetExpertMode(true)
+                showRedBluePillEasterEgg = false
+            },
+            onChooseSimple = {
+                onSetExpertMode(false)
+                showRedBluePillEasterEgg = false
+            },
+            onDismiss = { showRedBluePillEasterEgg = false }
         )
     }
 
@@ -108,14 +143,21 @@ fun HomeScreen(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(
+            modifier = Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = ::onLogoTapped
+            ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "PROTOCOL // FIVE_THOUSAND",
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.secondaryNeon
-            )
+            if (expertModeEnabled) {
+                Text(
+                    text = "PROTOCOL // FIVE_THOUSAND [EXPERT]",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.secondaryNeon
+                )
+            }
             Text(
                 text = "NEON 5K",
                 style = MaterialTheme.typography.displayLarge,
@@ -123,9 +165,13 @@ fun HomeScreen(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = stringResource(R.string.home_subtitle),
+                text = if (logoTapCount >= 3) {
+                    "[MATRIX OVERRIDE : $logoTapCount / 7]"
+                } else {
+                    stringResource(R.string.home_subtitle)
+                },
                 style = MaterialTheme.typography.labelSmall,
-                color = colors.textMuted,
+                color = if (logoTapCount >= 3) colors.alertNeon else colors.textMuted,
                 textAlign = TextAlign.Center
             )
         }
@@ -253,41 +299,43 @@ fun HomeScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        if (expertModeEnabled) {
+            Spacer(modifier = Modifier.height(16.dp))
 
-        // Panneau Entropie Hybride (Easter Egg 13 taps -> Overclock 1337)
-        CyberPanel(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) {
-                    val next = entropyTapCount + 1
-                    if (next >= 13) {
-                        entropyTapCount = 0
-                        showMatrix1337EasterEgg = true
-                    } else {
-                        entropyTapCount = next
-                    }
-                },
-            borderColor = colors.secondaryNeon.copy(alpha = 0.25f)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = if (entropyTapCount >= 4) {
-                        "SYSTÈME D'ALÉATOIRE HYBRIDE ACTIF [OVERCLOCK : $entropyTapCount / 13]"
-                    } else {
-                        "SYSTÈME D'ALÉATOIRE HYBRIDE ACTIF"
+            // Panneau Entropie Hybride (visible en Mode Expert — Easter Egg 13 taps -> Overclock 1337)
+            CyberPanel(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        val next = entropyTapCount + 1
+                        if (next >= 13) {
+                            entropyTapCount = 0
+                            showMatrix1337EasterEgg = true
+                        } else {
+                            entropyTapCount = next
+                        }
                     },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.secondaryNeon
-                )
-                Text(
-                    text = "Chaque lancer fusionne gyroscope, accéléromètre, horloge nanoseconde, vecteur tactile et sel cryptographique dans une graine SHA-256 vérifiable.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textMuted
-                )
+                borderColor = colors.secondaryNeon.copy(alpha = 0.25f)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = if (entropyTapCount >= 4) {
+                            "SYSTÈME D'ALÉATOIRE HYBRIDE ACTIF [OVERCLOCK : $entropyTapCount / 13]"
+                        } else {
+                            "SYSTÈME D'ALÉATOIRE HYBRIDE ACTIF"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.secondaryNeon
+                    )
+                    Text(
+                        text = "Chaque lancer fusionne gyroscope, accéléromètre, horloge nanoseconde, vecteur tactile et sel cryptographique dans une graine SHA-256 vérifiable.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textMuted
+                    )
+                }
             }
         }
     }
