@@ -125,4 +125,16 @@
     4. Documenter le SHA-1 de production **Google Play App Signing** (`AE:21:8F:76:6A:3B:DB:12:BB:1E:A5:A3:85:59:AF:6C:8E:78:E2:4F`) dans `docs/PLAY_GAMES_ACHIEVEMENTS.md`.
 - **Conséquences** : Le manifeste fusionné et l'exécution sur Google Play Store restent insensibles aux caches de traduction historiques, tout en conservant `games-ids.xml` propre et sans avertissement Lint.
 
+## ADR-017 : Score Exact strict sur le lancer complet & Feuille de Match Centrale (`ScoreSheetProjector`)
+- **Date** : 2026-12-13
+- **Contexte** :
+    1. Le contrôle `exactFinishRequired` reposait sur le plus petit score sélectionnable du lancer (`computeMinValidScoreOnRoll`), permettant à tort de ne garder qu'une sous-partie des dés scorants pour tomber pile sur la cible (ex. à `4 800 / 5 000 pts`, garder `1-1` sur `1-1-5-X-X` au lieu de perdre le tour sur `5 050`).
+    2. L'espace central du plateau `GameScreen` méritait une vraie **Feuille de Match multi-joueurs** (comme sur papier : 1 colonne par joueur, 1 ligne par tour, encoches `✕` en face de chaque score et marqueurs de Chapeau) et la phrase d'aide contextuelle était plus lisible en haut dans `TurnStatusPanel`.
+- **Décision** :
+    1. Évaluer `exactFinishRequired` dans `FiveThousandEngine.applyRollToFreeDice` contre le total scorant naturel du lancer (`maxEval.totalPoints`) ; tout dépassement déclenche immédiatement `TurnPhase.OVERFLOW_BUSTED` (encoche `✕` + perte du tour). Autoriser par ailleurs la banque gagnante immédiate lorsque `exactFinishRequired && projectedScore == rules.targetScore`, même sur une Main pleine.
+    2. Introduire un histogramme `maxPointsHistogram` dans `RollProbabilityTable.getExactFinishOdds` afin que `HeuristicBotPolicy` calcule la probabilité exacte de bust + dépassement.
+    3. Journaliser chaque tour terminé dans `MatchState.turnSheetLog` (persisté en JSON rétro-compatible dans `turnJson` de `SavedMatchEntity`, sans migration Room) et projeter le tableau central via le composant pur Kotlin `ScoreSheetProjector` vers `MatchScoreSheetTable` en **pile compacte de cases de score par joueur** : une unique case `0` sans coche tant que le joueur n'a pas scoré (même après plusieurs Glitches), puis **coches `✕` attachées directement devant la case du score existant** sans créer de ligne/case vide en cas de Glitch (sticky header, scores dépassés barrés, collisions Chapeau `⚡`/`💥`/`🎯` et cellule active pointillée en direct).
+    4. Dans `FiveThousandEngine.acknowledgeBustAndEndTurn`, ne pas incrémenter `consecutiveBusts` ni appliquer de pénalité de 3 encoches tant que `player.score == 0`.
+- **Conséquences** : Règle du Score Exact fidèle aux parties réelles, IA cohérente, et plateau central vivant et immédiatement lisible de `1` à `8` joueurs.
+
 

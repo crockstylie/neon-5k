@@ -379,5 +379,60 @@ class FiveThousandEngineTest {
         assertTrue(state.isFinished)
         assertEquals(5000, state.players[1].score)
         assertTrue(state.rollHistoryLog.isNotEmpty())
+        assertTrue(state.turnSheetLog.isNotEmpty())
+    }
+
+    @Test
+    fun `exactFinishRequired busts immediately when full scoring roll overshoots target despite valid subset`() {
+        val rules = GameRulesConfig.CLASSIC_5_DICE.copy(
+            exactFinishRequired = true,
+            threeStrikesMode = ThreeStrikesMode.REVERT_TO_PREVIOUS_PERSIST_STRIKES
+        )
+        var state = FiveThousandEngine.startNewMatch(
+            "m_strict_exact",
+            rules,
+            twoPlayers(p1Score = 4800, p1Opened = true, p2Score = 1000, p2Opened = true)
+        )
+
+        // Exemple exact du recettage : à 4 800 / 5 000 pts, tirer 1-1-5-2-3 donne 250 pts naturels (5 050 > 5 000).
+        // Même si sélectionner uniquement 1-1 donnerait 5 000 pile, le tour doit être immédiatement perdu (OVERFLOW_BUSTED).
+        state = FiveThousandEngine.rollDice(state, listOf(1, 1, 5, 2, 3)).requireSuccess()
+        assertEquals(TurnPhase.OVERFLOW_BUSTED, state.turn.phase)
+
+        state = FiveThousandEngine.acknowledgeBustAndEndTurn(state).requireSuccess()
+        assertEquals(4800, state.players[0].score)
+        assertEquals(1, state.players[0].consecutiveBusts)
+        assertEquals(1, state.turnSheetLog.size)
+        assertEquals(fr.antoinehory.neon5k.domain.model.TurnOutcomeKind.OVERFLOW_BUST, state.turnSheetLog.first().outcome)
+    }
+
+    @Test
+    fun `exactFinishRequired allows immediate win on hot dice hitting target exactly`() {
+        val rules = GameRulesConfig.CLASSIC_5_DICE.copy(
+            exactFinishRequired = true,
+            mandatoryRerollOnHotDice = true
+        )
+        var state = FiveThousandEngine.startNewMatch(
+            "m_hot_exact_win",
+            rules,
+            twoPlayers(p1Score = 4350, p1Opened = true)
+        )
+
+        // Lancer 1 : 1-5-2-2-4 (150 pts, pas une suite !) -> verrouille 1 et 5 (3 dés libres restants, pot = 150)
+        state = FiveThousandEngine.rollDice(state, listOf(1, 5, 2, 2, 4)).requireSuccess()
+        state = FiveThousandEngine.selectAllScoringDice(state).requireSuccess()
+        assertEquals(150, state.turn.totalTurnPointsWithSelection)
+
+        // Lancer 2 (3 dés restants) : Brelan de 5 (500 pts) => Main pleine (0 dé libre) ET 4350 + 150 + 500 = 5000 exact !
+        state = FiveThousandEngine.rollDice(state, listOf(5, 5, 5)).requireSuccess()
+        state = FiveThousandEngine.selectAllScoringDice(state).requireSuccess()
+        assertTrue(state.turn.selectionTriggersHotDice)
+        assertEquals(650, state.turn.totalTurnPointsWithSelection)
+
+        // Doit pouvoir banquer et gagner sans être forcé de relancer 5 dés !
+        state = FiveThousandEngine.bankTurn(state).requireSuccess()
+        assertTrue(state.isFinished)
+        assertEquals(0, state.winnerPlayerId)
+        assertEquals(5000, state.players[0].score)
     }
 }

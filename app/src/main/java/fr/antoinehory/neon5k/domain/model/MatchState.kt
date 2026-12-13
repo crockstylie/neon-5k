@@ -32,7 +32,8 @@ data class MatchState(
     val winnerPlayerId: Int? = null,
     val isInstantWin: Boolean = false,
     val totalRollsInMatch: Int = 0,
-    val rollHistoryLog: List<RollHistoryEntry> = emptyList()
+    val rollHistoryLog: List<RollHistoryEntry> = emptyList(),
+    val turnSheetLog: List<TurnSheetEvent> = emptyList()
 ) {
     /** Joueur dont c'est actuellement le tour. */
     val activePlayer: PlayerState

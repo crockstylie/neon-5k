@@ -27,7 +27,13 @@ data class RollOdds(
  */
 object RollProbabilityTable {
 
-    private val cache = mutableMapOf<String, Map<Int, RollOdds>>()
+    private data class CachedOddsEntry(
+        val odds: RollOdds,
+        val totalOutcomes: Int,
+        val maxPointsHistogram: Map<Int, Int>
+    )
+
+    private val cache = mutableMapOf<String, Map<Int, CachedOddsEntry>>()
 
     /**
      * Retourne les probabilités exactes pour un lancer de [remainingDice] dés (`1..6`) selon [config].
@@ -37,42 +43,89 @@ object RollProbabilityTable {
         config: GameRulesConfig
     ): RollOdds {
         val clampedDice = remainingDice.coerceIn(1, config.diceCount)
-        val table = getTableForConfig(config)
-        return table.getValue(clampedDice)
+        val table = getEntriesForConfig(config)
+        return table.getValue(clampedDice).odds
+    }
+
+    /**
+     * Retourne les probabilités exactes en tenant compte d'un plafond de points [maxAllowedPoints]
+     * lorsque la règle stricte `exactFinishRequired` est active : tout tirage dont le score scorant
+     * naturel maximal (`maxEval.totalPoints`) dépasse [maxAllowedPoints] compte comme un échec (tour perdu).
+     */
+    fun getExactFinishOdds(
+        remainingDice: Int,
+        maxAllowedPoints: Int,
+        config: GameRulesConfig
+    ): RollOdds {
+        val clampedDice = remainingDice.coerceIn(1, config.diceCount)
+        val entry = getEntriesForConfig(config).getValue(clampedDice)
+        if (maxAllowedPoints <= 0) {
+            return RollOdds(
+                remainingDice = clampedDice,
+                bustProbability = 1.0,
+                expectedMaxGain = 0.0
+            )
+        }
+        var failCount = 0
+        var validGainSum = 0L
+        var validCount = 0
+        for ((points, count) in entry.maxPointsHistogram) {
+            if (points == 0 || points > maxAllowedPoints) {
+                failCount += count
+            } else {
+                validCount += count
+                validGainSum += points.toLong() * count.toLong()
+            }
+        }
+        return RollOdds(
+            remainingDice = clampedDice,
+            bustProbability = failCount.toDouble() / entry.totalOutcomes.toDouble(),
+            expectedMaxGain = if (validCount > 0) {
+                validGainSum.toDouble() / entry.totalOutcomes.toDouble()
+            } else {
+                0.0
+            }
+        )
     }
 
     /**
      * Retourne la table complète (`1..config.diceCount`) pour la configuration de règles fournie.
      */
+    fun getTableForConfig(config: GameRulesConfig): Map<Int, RollOdds> =
+        getEntriesForConfig(config).mapValues { (_, entry) -> entry.odds }
+
     @Synchronized
-    fun getTableForConfig(config: GameRulesConfig): Map<Int, RollOdds> {
+    private fun getEntriesForConfig(config: GameRulesConfig): Map<Int, CachedOddsEntry> {
         val key = config.fingerprint()
         cache[key]?.let { return it }
 
         val computed = (1..config.diceCount).associateWith { diceCount ->
-            computeExactOdds(diceCount, config)
+            computeExactEntry(diceCount, config)
         }
         cache[key] = computed
         return computed
     }
 
-    private fun computeExactOdds(
+    private fun computeExactEntry(
         diceCount: Int,
         config: GameRulesConfig
-    ): RollOdds {
+    ): CachedOddsEntry {
         val totalOutcomes = 6.0.pow(diceCount.toDouble()).toInt()
         val currentRoll = IntArray(diceCount)
         var bustCount = 0
         var totalMaxPoints = 0L
+        val histogram = HashMap<Int, Int>(64)
 
         fun enumerate(depth: Int) {
             if (depth == diceCount) {
                 val faces = currentRoll.toList()
                 val eval = DiceScorer.evaluateMaxScoringSubset(faces, config)
-                if (!eval.isValid || eval.totalPoints == 0) {
+                val pts = if (!eval.isValid) 0 else eval.totalPoints
+                histogram[pts] = (histogram[pts] ?: 0) + 1
+                if (pts == 0) {
                     bustCount++
                 } else {
-                    totalMaxPoints += eval.totalPoints
+                    totalMaxPoints += pts
                 }
                 return
             }
@@ -84,10 +137,14 @@ object RollProbabilityTable {
 
         enumerate(0)
 
-        return RollOdds(
-            remainingDice = diceCount,
-            bustProbability = bustCount.toDouble() / totalOutcomes.toDouble(),
-            expectedMaxGain = totalMaxPoints.toDouble() / totalOutcomes.toDouble()
+        return CachedOddsEntry(
+            odds = RollOdds(
+                remainingDice = diceCount,
+                bustProbability = bustCount.toDouble() / totalOutcomes.toDouble(),
+                expectedMaxGain = totalMaxPoints.toDouble() / totalOutcomes.toDouble()
+            ),
+            totalOutcomes = totalOutcomes,
+            maxPointsHistogram = histogram
         )
     }
 }

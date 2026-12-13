@@ -145,6 +145,7 @@ fr.antoinehory.neon5k/
 | `app/src/main/java/fr/antoinehory/neon5k/domain/model/PlayerState.kt` | État d'un joueur (`PlayerState`, `PlayerType`) | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/domain/model/TurnState.kt` | État du tour actif (`TurnState`, `DieState`, `TurnPhase`, `PiggybackOffer`) | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/domain/model/EntropySnapshot.kt` | Échantillon brut (`EntropyRawSample`) et trace lisible (`EntropySnapshot`) | Actif |
+| `app/src/main/java/fr/antoinehory/neon5k/domain/model/ScoreSheetModels.kt` | Modèles purs (`TurnSheetEvent`, `ScoreSheetTableModel`) et projecteur `ScoreSheetProjector` pour la feuille de match | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/domain/model/DecisionRecord.kt` | Modèle pur de décision pour dataset IA | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/domain/entropy/EntropySeedGenerator.kt` | Hachage `SHA-256` déterministe et tirage uniforme `1..6` | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/domain/theme/CyberPalette.kt` | Palettes cyberpunk prédéfinies, styles de dés et calcul de contraste WCAG 2.1 | Actif |
@@ -158,8 +159,10 @@ fr.antoinehory.neon5k/
 | `app/src/main/java/fr/antoinehory/neon5k/ui/setup/SetupScreen.kt` | Écran de configuration des joueurs Pass & Play et variantes du 5000 | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/ui/game/GameViewModel.kt` | ViewModel UDF de la table de jeu (moteur + entropie capteurs) | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/ui/game/GameScreen.kt` | Plateau de jeu complet, capture tactile d'entropie et cycle de vie capteurs | Actif |
+| `app/src/main/java/fr/antoinehory/neon5k/ui/game/MatchScoreSheetTable.kt` | Tableau central « Feuille de Match » multi-joueurs (sticky header, encoches `✕`, Chapeaux, cellule Live) | Actif |
 | `app/src/test/java/fr/antoinehory/neon5k/domain/rules/DiceScorerTest.kt` | Tests unitaires JVM de `DiceScorer` | Actif |
 | `app/src/test/java/fr/antoinehory/neon5k/domain/rules/FiveThousandEngineTest.kt` | Tests unitaires JVM de `FiveThousandEngine` | Actif |
+| `app/src/test/java/fr/antoinehory/neon5k/domain/model/ScoreSheetProjectorTest.kt` | Tests unitaires JVM de `ScoreSheetProjector` et des probabilités strictes de Score Exact | Actif |
 | `app/src/test/java/fr/antoinehory/neon5k/domain/entropy/EntropySeedGeneratorTest.kt` | Tests unitaires JVM de `EntropySeedGenerator` | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/domain/ai/RollProbabilityTable.kt` | Calculateur exact et cache des probabilités de coup nul et d'espérance ($6^N$) | Actif |
 | `app/src/main/java/fr/antoinehory/neon5k/domain/ai/AdaptiveBotLearner.kt` | Apprentissage par renforcement tabulaire à régularisation bayésienne nourri par `decision_logs` | Actif |

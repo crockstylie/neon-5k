@@ -1,5 +1,6 @@
 package fr.antoinehory.neon5k.domain.rules
 
+import fr.antoinehory.neon5k.domain.model.BumpedOpponentRecord
 import fr.antoinehory.neon5k.domain.model.DieState
 import fr.antoinehory.neon5k.domain.model.EngineResult
 import fr.antoinehory.neon5k.domain.model.EntropySnapshot
@@ -9,7 +10,9 @@ import fr.antoinehory.neon5k.domain.model.PiggybackOffer
 import fr.antoinehory.neon5k.domain.model.PlayerState
 import fr.antoinehory.neon5k.domain.model.RollHistoryEntry
 import fr.antoinehory.neon5k.domain.model.ScoreCheckpoint
+import fr.antoinehory.neon5k.domain.model.TurnOutcomeKind
 import fr.antoinehory.neon5k.domain.model.TurnPhase
+import fr.antoinehory.neon5k.domain.model.TurnSheetEvent
 import fr.antoinehory.neon5k.domain.model.TurnState
 
 /**
@@ -43,7 +46,9 @@ object FiveThousandEngine {
         if (totalTurnPoints <= 0) {
             return MoveValidationError.SelectionContainsDeadDiceOrEmpty
         }
-        if (triggersHotDice && rules.mandatoryRerollOnHotDice) {
+        val projectedScore = player.score + totalTurnPoints
+        val reachesExactTargetWin = rules.exactFinishRequired && projectedScore == rules.targetScore
+        if (triggersHotDice && rules.mandatoryRerollOnHotDice && !reachesExactTargetWin) {
             return MoveValidationError.MandatoryHotDiceRerollRequired
         }
         if (!player.isOpened && totalTurnPoints < rules.openingThreshold) {
@@ -63,7 +68,6 @@ object FiveThousandEngine {
                 currentTurnPot = totalTurnPoints
             )
         }
-        val projectedScore = player.score + totalTurnPoints
         if (rules.exactFinishRequired && projectedScore > rules.targetScore) {
             return MoveValidationError.TargetOverflowNotAllowed(
                 target = rules.targetScore,
@@ -351,7 +355,7 @@ object FiveThousandEngine {
         val finalScore = player.score + totalTurnPoints
 
         // Application de la variante Chapeau / Écrasement (bumpOpponentMode) si un adversaire possède exactement ce score (> 0)
-        var bumpedPlayerName: String? = null
+        val bumpedOpponents = mutableListOf<BumpedOpponentRecord>()
         val updatedPlayers = state.players.mapIndexed { idx, p ->
             when {
                 idx == turn.activePlayerIndex -> {
@@ -371,7 +375,6 @@ object FiveThousandEngine {
                 }
 
                 rules.bumpOpponentMode != BumpOpponentMode.DISABLED && finalScore > 0 && p.score == finalScore -> {
-                    bumpedPlayerName = p.name
                     val currentStack = p.normalizedCheckpoints()
                     when (rules.bumpOpponentMode) {
                         BumpOpponentMode.DISABLED -> p
@@ -383,6 +386,15 @@ object FiveThousandEngine {
                                 currentStack.dropLast(1) + ScoreCheckpoint(newOpponentScore, 0)
                             }
                             val prevScore = updatedStack.dropLast(1).lastOrNull()?.score ?: 0
+                            bumpedOpponents.add(
+                                BumpedOpponentRecord(
+                                    opponentId = p.id,
+                                    opponentName = p.name,
+                                    previousScore = p.score,
+                                    newScoreAfterBump = newOpponentScore,
+                                    strikesAfterBump = 0
+                                )
+                            )
                             p.copy(
                                 score = newOpponentScore,
                                 previousScore = prevScore,
@@ -397,6 +409,15 @@ object FiveThousandEngine {
                             val newOpponentScore = restored?.score ?: 0
                             val prevScore = poppedStack.dropLast(1).lastOrNull()?.score ?: 0
                             val restoredStrikes = restored?.strikes ?: 0
+                            bumpedOpponents.add(
+                                BumpedOpponentRecord(
+                                    opponentId = p.id,
+                                    opponentName = p.name,
+                                    previousScore = p.score,
+                                    newScoreAfterBump = newOpponentScore,
+                                    strikesAfterBump = restoredStrikes
+                                )
+                            )
                             p.copy(
                                 score = newOpponentScore,
                                 previousScore = prevScore,
@@ -412,7 +433,11 @@ object FiveThousandEngine {
             }
         }
 
-        val bumpSuffix = bumpedPlayerName?.let { " • Chapeau sur $it !" }.orEmpty()
+        val bumpSuffix = if (bumpedOpponents.isNotEmpty()) {
+            " • Chapeau sur ${bumpedOpponents.joinToString(", ") { it.opponentName }} !"
+        } else {
+            ""
+        }
         val bankHistoryEntry = RollHistoryEntry(
             turnNumber = turn.turnNumber,
             rollNumber = turn.rollIndexInTurn,
@@ -427,6 +452,22 @@ object FiveThousandEngine {
             isHotDice = triggersHotDice
         )
         val updatedLog = appendHistory(state.rollHistoryLog, bankHistoryEntry)
+        val roundNumber = ((turn.turnNumber - 1) / state.players.size) + 1
+        val sheetEvent = TurnSheetEvent(
+            turnNumber = turn.turnNumber,
+            roundNumber = roundNumber,
+            playerIndex = turn.activePlayerIndex,
+            playerId = player.id,
+            outcome = TurnOutcomeKind.BANK,
+            deltaPoints = totalTurnPoints,
+            scoreBefore = player.score,
+            scoreAfter = finalScore,
+            strikesOnPalierBeforePenalty = player.consecutiveBusts,
+            strikesAfter = 0,
+            triggeredThreeStrikesPenalty = false,
+            bumpedOpponents = bumpedOpponents.toList()
+        )
+        val updatedSheetLog = state.turnSheetLog + sheetEvent
 
         val hasWon = if (rules.exactFinishRequired) {
             finalScore == rules.targetScore
@@ -446,7 +487,8 @@ object FiveThousandEngine {
                     turn = winTurn,
                     winnerPlayerId = player.id,
                     isInstantWin = false,
-                    rollHistoryLog = updatedLog
+                    rollHistoryLog = updatedLog,
+                    turnSheetLog = updatedSheetLog
                 )
             )
         }
@@ -462,7 +504,11 @@ object FiveThousandEngine {
         }
 
         val nextState = advanceToNextPlayer(
-            state = state.copy(players = updatedPlayers, rollHistoryLog = updatedLog),
+            state = state.copy(
+                players = updatedPlayers,
+                rollHistoryLog = updatedLog,
+                turnSheetLog = updatedSheetLog
+            ),
             piggybackOffer = nextPiggybackOffer,
             transitionNote = "${player.name} banque +$totalTurnPoints pts$bumpSuffix."
         )
@@ -484,6 +530,56 @@ object FiveThousandEngine {
 
         val rules = state.rules
         val player = state.activePlayer
+
+        // Tant que le joueur est à 0 pt (aucun palier de score inscrit), un coup nul laisse simplement à 0
+        // sans créer ni incrémenter aucune encoche (✕).
+        if (player.score == 0) {
+            val updatedPlayer = player.copy(consecutiveBusts = 0)
+            val note = "${player.name} termine son tour à 0 pt (aucune encoche à 0)."
+            val updatedPlayers = state.players.mapIndexed { idx, p ->
+                if (idx == turn.activePlayerIndex) updatedPlayer else p
+            }
+            val updatedHistory = if (state.rollHistoryLog.isNotEmpty() && state.rollHistoryLog.last().isBust) {
+                val last = state.rollHistoryLog.last()
+                state.rollHistoryLog.dropLast(1) + last.copy(
+                    summaryFr = "${last.summaryFr} • $note",
+                    playerScoreAfter = 0,
+                    playerStrikesAfter = 0
+                )
+            } else {
+                state.rollHistoryLog
+            }
+            val roundNumber = ((turn.turnNumber - 1) / state.players.size) + 1
+            val bustSheetEvent = TurnSheetEvent(
+                turnNumber = turn.turnNumber,
+                roundNumber = roundNumber,
+                playerIndex = turn.activePlayerIndex,
+                playerId = player.id,
+                outcome = if (turn.phase == TurnPhase.OVERFLOW_BUSTED) {
+                    TurnOutcomeKind.OVERFLOW_BUST
+                } else {
+                    TurnOutcomeKind.BUST
+                },
+                deltaPoints = 0,
+                scoreBefore = 0,
+                scoreAfter = 0,
+                strikesOnPalierBeforePenalty = 0,
+                strikesAfter = 0,
+                triggeredThreeStrikesPenalty = false
+            )
+            return EngineResult.Success(
+                advanceToNextPlayer(
+                    state = state.copy(
+                        players = updatedPlayers,
+                        rollHistoryLog = updatedHistory,
+                        turnSheetLog = state.turnSheetLog + bustSheetEvent
+                    ),
+                    piggybackOffer = null,
+                    transitionNote = note
+                )
+            )
+        }
+
         val currentStack = player.normalizedCheckpoints()
         val newBustCount = player.consecutiveBusts + 1
         val triggersThreeStrikes = rules.threeStrikesMode != ThreeStrikesMode.DISABLED && newBustCount >= 3
@@ -594,9 +690,32 @@ object FiveThousandEngine {
             state.rollHistoryLog
         }
 
+        val roundNumber = ((turn.turnNumber - 1) / state.players.size) + 1
+        val bustSheetEvent = TurnSheetEvent(
+            turnNumber = turn.turnNumber,
+            roundNumber = roundNumber,
+            playerIndex = turn.activePlayerIndex,
+            playerId = player.id,
+            outcome = if (turn.phase == TurnPhase.OVERFLOW_BUSTED) {
+                TurnOutcomeKind.OVERFLOW_BUST
+            } else {
+                TurnOutcomeKind.BUST
+            },
+            deltaPoints = 0,
+            scoreBefore = player.score,
+            scoreAfter = updatedPlayer.score,
+            strikesOnPalierBeforePenalty = newBustCount,
+            strikesAfter = updatedPlayer.consecutiveBusts,
+            triggeredThreeStrikesPenalty = triggersThreeStrikes
+        )
+
         return EngineResult.Success(
             advanceToNextPlayer(
-                state = state.copy(players = updatedPlayers, rollHistoryLog = updatedHistory),
+                state = state.copy(
+                    players = updatedPlayers,
+                    rollHistoryLog = updatedHistory,
+                    turnSheetLog = state.turnSheetLog + bustSheetEvent
+                ),
                 piggybackOffer = null,
                 transitionNote = note
             )
@@ -639,7 +758,7 @@ object FiveThousandEngine {
 
         // 1. Cas Coup nul (aucun dé libre ne score)
         if (scoringFreePositions.isEmpty()) {
-            val projectedStrikes = (player.consecutiveBusts + 1).coerceAtMost(3)
+            val projectedStrikes = if (player.score == 0) 0 else (player.consecutiveBusts + 1).coerceAtMost(3)
             val bustEntry = RollHistoryEntry(
                 turnNumber = state.turn.turnNumber,
                 rollNumber = nextRollIndex,
@@ -680,7 +799,15 @@ object FiveThousandEngine {
             val winningScore = player.score.coerceAtLeast(rules.targetScore)
             val updatedPlayers = state.players.mapIndexed { idx, p ->
                 if (idx == state.turn.activePlayerIndex) {
-                    p.copy(previousScore = p.score, score = winningScore, isOpened = true, consecutiveBusts = 0)
+                    val currentStack = p.normalizedCheckpoints()
+                    val newStack = currentStack + ScoreCheckpoint(score = winningScore, strikes = 0)
+                    p.copy(
+                        previousScore = p.score,
+                        score = winningScore,
+                        isOpened = true,
+                        consecutiveBusts = 0,
+                        checkpoints = newStack
+                    )
                 } else {
                     p
                 }
@@ -699,6 +826,20 @@ object FiveThousandEngine {
                 playerStrikesAfter = 0,
                 isBank = true,
                 isHotDice = true
+            )
+            val roundNumber = ((state.turn.turnNumber - 1) / state.players.size) + 1
+            val winSheetEvent = TurnSheetEvent(
+                turnNumber = state.turn.turnNumber,
+                roundNumber = roundNumber,
+                playerIndex = state.turn.activePlayerIndex,
+                playerId = player.id,
+                outcome = TurnOutcomeKind.INSTANT_WIN,
+                deltaPoints = maxEval.totalPoints,
+                scoreBefore = player.score,
+                scoreAfter = winningScore,
+                strikesOnPalierBeforePenalty = player.consecutiveBusts,
+                strikesAfter = 0,
+                triggeredThreeStrikesPenalty = false
             )
             val winTurn = state.turn.copy(
                 phase = TurnPhase.SELECTING_DICE,
@@ -721,22 +862,25 @@ object FiveThousandEngine {
                     winnerPlayerId = player.id,
                     isInstantWin = true,
                     totalRollsInMatch = nextTotalRolls,
-                    rollHistoryLog = appendHistory(state.rollHistoryLog, winEntry)
+                    rollHistoryLog = appendHistory(state.rollHistoryLog, winEntry),
+                    turnSheetLog = state.turnSheetLog + winSheetEvent
                 )
             )
         }
 
-        // 3. Vérifier si même le plus petit score sélectionnable sur ce lancer fait dépasser targetScore (avec exactFinishRequired)
-        val minPossibleScoreOnRoll = computeMinValidScoreOnRoll(activeRollFaces, rules)
-        if (rules.exactFinishRequired && player.score + bankedBeforeRoll + minPossibleScoreOnRoll > rules.targetScore) {
-            val projectedStrikes = (player.consecutiveBusts + 1).coerceAtMost(3)
+        // 3. Règle stricte du Score Exact (exactFinishRequired) :
+        // La totalité des dés scorants du lancer (maxEval.totalPoints) ne doit pas dépasser targetScore.
+        // Il est interdit de ne sélectionner qu'une sous-partie des dés scorants pour tomber pile sur la cible.
+        val projectedTotalWithFullRoll = player.score + bankedBeforeRoll + maxEval.totalPoints
+        if (rules.exactFinishRequired && projectedTotalWithFullRoll > rules.targetScore) {
+            val projectedStrikes = if (player.score == 0) 0 else (player.consecutiveBusts + 1).coerceAtMost(3)
             val overflowEntry = RollHistoryEntry(
                 turnNumber = state.turn.turnNumber,
                 rollNumber = nextRollIndex,
                 playerId = player.id,
                 playerName = player.name,
                 rolledFaces = activeRollFaces,
-                summaryFr = "DÉPASSEMENT (> ${rules.targetScore} pts) — Tour annulé",
+                summaryFr = "DÉPASSEMENT (+${maxEval.totalPoints} → $projectedTotalWithFullRoll > ${rules.targetScore} pts) — Tour annulé",
                 playerScoreAfter = player.score,
                 playerStrikesAfter = projectedStrikes,
                 isBust = true
@@ -753,7 +897,7 @@ object FiveThousandEngine {
                 piggybackOffer = null,
                 usedPiggyback = usedPiggyback,
                 lastEntropySnapshot = entropySnapshot,
-                statusMessageFr = "DÉPASSEMENT ! Score cible (${rules.targetScore}) dépassé — Tour annulé."
+                statusMessageFr = "DÉPASSEMENT ! Lancer à +${maxEval.totalPoints} pts ($projectedTotalWithFullRoll > ${rules.targetScore}) — Tour perdu."
             )
             return EngineResult.Success(
                 state.copy(
@@ -812,21 +956,6 @@ object FiveThousandEngine {
         } else {
             next
         }
-    }
-
-    private fun computeMinValidScoreOnRoll(
-        activeRollFaces: List<Int>,
-        rules: GameRulesConfig
-    ): Int {
-        if (5 in activeRollFaces) return 50
-        if (1 in activeRollFaces) return 100
-
-        val counts = IntArray(7)
-        for (f in activeRollFaces) counts[f]++
-        val triples = (2..6).filter { counts[it] >= 3 }.map { DiceScorer.tripleBasePoints(it) }
-        if (triples.isNotEmpty()) return triples.min()
-
-        return DiceScorer.evaluateMaxScoringSubset(activeRollFaces, rules).totalPoints
     }
 
     private fun recalculateSelectionState(

@@ -1,98 +1,84 @@
 <en-US>
-✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
-• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
-• Auto-saved match setup & players + named Favorite rule presets.
-• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
-• Sticky live dice preview in Themes & Dice + long-press button tooltips.
+✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
+• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
+• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
+• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
 </en-US>
 <en-AU>
-✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
-• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
-• Auto-saved match setup & players + named Favorite rule presets.
-• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
-• Sticky live dice preview in Themes & Dice + long-press button tooltips.
+✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
+• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
+• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
+• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
 </en-AU>
 <en-CA>
-✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
-• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
-• Auto-saved match setup & players + named Favorite rule presets.
-• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
-• Sticky live dice preview in Themes & Dice + long-press button tooltips.
+✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
+• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
+• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
+• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
 </en-CA>
 <en-GB>
-✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
-• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
-• Auto-saved match setup & players + named Favorite rule presets.
-• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
-• Sticky live dice preview in Themes & Dice + long-press button tooltips.
+✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
+• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
+• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
+• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
 </en-GB>
 <en-IN>
-✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
-• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
-• Auto-saved match setup & players + named Favorite rule presets.
-• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
-• Sticky live dice preview in Themes & Dice + long-press button tooltips.
+✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
+• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
+• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
+• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
 </en-IN>
 <en-SG>
-✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
-• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
-• Auto-saved match setup & players + named Favorite rule presets.
-• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
-• Sticky live dice preview in Themes & Dice + long-press button tooltips.
+✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
+• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
+• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
+• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
 </en-SG>
 <en-ZA>
-✨ Neon 5K v1.0.6 — Streamlined UI & Ergonomics:
-• Cleaner default board for instant readability (3-strikes notches always visible) + a secret Easter Egg to unlock Expert Mode!
-• Auto-saved match setup & players + named Favorite rule presets.
-• Precision sliders for target score & rules, side-by-side +50/×100 toggles, floating Start button (right/left-handed) & dynamic bot names.
-• Sticky live dice preview in Themes & Dice + long-press button tooltips.
+✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
+• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
+• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
+• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
 </en-ZA>
 <es-419>
-✨ Neon 5K v1.0.6 — Interfaz depurada y ergonomía:
-• Tablero más limpio por defecto (marcas ✕ siempre visibles) y un Easter Egg secreto para desbloquear el Modo Experto.
-• Memoria automática de jugadores/reglas y perfiles Favoritos.
-• Deslizadores para puntaje objetivo y variantes, botones +50/×100 lado a lado, botón Iniciar flotante (diestro/zurdo) y nombres dinámicos de bots.
-• Vista previa fija de dados en Temas y tooltips al mantener pulsado.
+✨ Neon 5K v1.0.7 — Hoja de Puntuación y Final Exacto:
+• Nueva tabla central por jugador y ronda: encabezado fijo, marcas ✕ frente a cada puntaje, tachado estilo papel en puntajes pasados, celda activa en vivo y avisos de Sombrero/Empujón (⚡/💥/🎯).
+• Ayuda contextual y alerta de Sombrero movidas arriba para compactar la barra inferior.
+• Final Exacto estricto: pasarse con el total natural de los dados pierde el turno (victoria exacta con mano llena permitida).
 </es-419>
 <es-ES>
-✨ Neon 5K v1.0.6 — Interfaz depurada y ergonomía:
-• Tablero más limpio por defecto (marcas ✕ siempre visibles) y un Easter Egg secreto para desbloquear el Modo Experto.
-• Memoria automática de jugadores/reglas y perfiles Favoritos.
-• Deslizadores para puntuación objetivo y variantes, botones +50/×100 lado a lado, botón Iniciar flotante (diestro/zurdo) y nombres dinámicos de bots.
-• Vista previa fija de dados en Temas y tooltips al mantener pulsado.
+✨ Neon 5K v1.0.7 — Hoja de Puntuación y Final Exacto:
+• Nueva tabla central por jugador y ronda: cabecera fija, marcas ✕ junto a cada puntuación, tachado tipo papel en puntuaciones pasadas, celda activa en vivo y avisos de Sombrero (⚡/💥/🎯).
+• Ayuda contextual y alerta de Sombrero movidas arriba para compactar la barra inferior.
+• Final Exacto estricto: pasarse con el total natural de los dados pierde el turno (victoria exacta con mano llena permitida).
 </es-ES>
 <es-US>
-✨ Neon 5K v1.0.6 — Interfaz depurada y ergonomía:
-• Tablero más limpio por defecto (marcas ✕ siempre visibles) y un Easter Egg secreto para desbloquear el Modo Experto.
-• Memoria automática de jugadores/reglas y perfiles Favoritos.
-• Deslizadores para puntaje objetivo y variantes, botones +50/×100 lado a lado, botón Iniciar flotante (diestro/zurdo) y nombres dinámicos de bots.
-• Vista previa fija de dados en Temas y tooltips al mantener pulsado.
+✨ Neon 5K v1.0.7 — Hoja de Puntuación y Final Exacto:
+• Nueva tabla central por jugador y ronda: encabezado fijo, marcas ✕ frente a cada puntaje, tachado estilo papel en puntajes pasados, celda activa en vivo y avisos de Sombrero/Empujón (⚡/💥/🎯).
+• Ayuda contextual y alerta de Sombrero movidas arriba para compactar la barra inferior.
+• Final Exacto estricto: pasarse con el total natural de los dados pierde el turno (victoria exacta con mano llena permitida).
 </es-US>
 <fr-CA>
-✨ Neon 5K v1.0.6 — Interface épurée & ergonomie :
-• Plateau allégé par défaut (encoches ✕ toujours visibles) + un nouvel Easter Egg secret pour débloquer le Mode Expert !
-• Mémoire automatique des réglages/joueurs et sauvegarde de Favoris.
-• Curseurs précis (score cible et variantes), boutons +50/×100 côte à côte, bouton Démarrer flottant (droitier/gaucher) et nommage dynamique des bots.
-• Aperçu fixe des dés dans Thèmes & Dés + infobulles à l'appui long.
+✨ Neon 5K v1.0.7 — Feuille de Match & Score Exact strict :
+• Nouveau tableau central (1 colonne/joueur, 1 ligne/tour) : en-tête fixe, encoches ✕ en face de chaque score, anciens scores barrés, cellule active en direct et marqueurs Chapeau (⚡/💥/🎯).
+• Phrase d'aide et alerte Chapeau remontées en haut pour un dock d'actions plus compact.
+• Score Exact strict : dépasser la cible sur la totalité du lancer fait perdre le tour (victoire exacte autorisée sur Main pleine).
 </fr-CA>
 <fr-FR>
-✨ Neon 5K v1.0.6 — Interface épurée & ergonomie :
-• Plateau allégé par défaut (encoches ✕ toujours visibles) + un nouvel Easter Egg secret pour débloquer le Mode Expert !
-• Mémoire automatique des réglages/joueurs et sauvegarde de Favoris.
-• Curseurs précis (score cible et variantes), boutons +50/×100 côte à côte, bouton Démarrer flottant (droitier/gaucher) et nommage dynamique des bots.
-• Aperçu fixe des dés dans Thèmes & Dés + infobulles à l'appui long.
+✨ Neon 5K v1.0.7 — Feuille de Match & Score Exact strict :
+• Nouveau tableau central (1 colonne/joueur, 1 ligne/tour) : en-tête fixe, encoches ✕ en face de chaque score, anciens scores barrés, cellule active en direct et marqueurs Chapeau (⚡/💥/🎯).
+• Phrase d'aide et alerte Chapeau remontées en haut pour un dock d'actions plus compact.
+• Score Exact strict : dépasser la cible sur la totalité du lancer fait perdre le tour (victoire exacte autorisée sur Main pleine).
 </fr-FR>
 <pt-BR>
-✨ Neon 5K v1.0.6 — Interface limpa e ergonomia:
-• Tabuleiro mais limpo por padrão (marcas ✕ sempre visíveis) + novo Easter Egg secreto para desbloquear o Modo Expert!
-• Memória automática de jogadores/regras e perfis Favoritos.
-• Controles deslizantes para meta e variantes, botões +50/×100 lado a lado, botão Iniciar flutuante (destro/canhoto) e nomes dinâmicos de bots.
-• Prévia fixa dos dados em Temas e dicas ao segurar nos botões.
+✨ Neon 5K v1.0.7 — Folha de Pontuação e Final Exato:
+• Nova tabela central (1 coluna/jogador, 1 linha/rodada): cabeçalho fixo, marcas ✕ ao lado de cada pontuação, risco estilo papel em pontos antigos, célula ativa ao vivo e avisos de Chapéu (⚡/💥/🎯).
+• Ajuda contextual e alerta de Chapéu movidos para o topo para compactar a barra inferior.
+• Final Exato estrito: passar da meta no total natural da jogada perde o turno (vitória exata na mão cheia liberada).
 </pt-BR>
 <pt-PT>
-✨ Neon 5K v1.0.6 — Interface limpa e ergonomia:
-• Tabuleiro mais limpo por predefinição (marcas ✕ sempre visíveis) + novo Easter Egg secreto para desbloquear o Modo Expert!
-• Memória automática de jogadores/regras e perfis Favoritos.
-• Controlos deslizantes para meta e variantes, botões +50/×100 lado a lado, botão Iniciar flutuante (destro/canhoto) e nomes dinâmicos de bots.
-• Pré-visualização fixa dos dados em Temas e tooltips ao premir longamente.
+✨ Neon 5K v1.0.7 — Folha de Pontuação e Final Exato:
+• Nova tabela central (1 coluna/jogador, 1 linha/ronda): cabeçalho fixo, marcas ✕ junto a cada pontuação, rasura estilo papel em pontos antigos, célula ativa ao vivo e avisos de Chapéu (⚡/💥/🎯).
+• Ajuda contextual e alerta de Chapéu movidos para o topo para compactar a barra inferior.
+• Final Exato estrito: ultrapassar a meta no total natural do lançamento perde a vez (vitória exata em mão cheia permitida).
 </pt-PT>

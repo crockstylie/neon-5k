@@ -194,15 +194,17 @@ object HeuristicBotPolicy : BotPolicy {
             )
 
             val nextDiceCount = if (triggersHotDice) rules.diceCount else remainingDiceToRoll
-            val odds = RollProbabilityTable.getOdds(nextDiceCount, rules)
-
             val remainingToTarget = (rules.targetScore - projectedTotalScore).coerceAtLeast(0)
-            val overflowPenaltyFactor = if (rules.exactFinishRequired && remainingToTarget in 1..250) 0.45 else 1.0
+            val odds = if (rules.exactFinishRequired) {
+                RollProbabilityTable.getExactFinishOdds(nextDiceCount, remainingToTarget, rules)
+            } else {
+                RollProbabilityTable.getOdds(nextDiceCount, rules)
+            }
 
-            val expectedPotIfRoll = odds.scoringProbability * overflowPenaltyFactor * (projectedTurnPot + odds.expectedMaxGain) -
+            val expectedPotIfRoll = odds.scoringProbability * (projectedTurnPot + odds.expectedMaxGain) -
                 odds.bustProbability * projectedTurnPot * riskAversion
 
-            val hotDiceBonus = if (triggersHotDice) 220.0 else 0.0
+            val hotDiceBonus = if (triggersHotDice && (!rules.exactFinishRequired || remainingToTarget >= 300)) 220.0 else 0.0
             val theoreticalRollUtility = expectedPotIfRoll + hotDiceBonus
 
             // Fusion auto-adaptative avec le dataset local decision_logs

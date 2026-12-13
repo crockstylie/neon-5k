@@ -358,6 +358,10 @@ fun RulesScreen(
                     body = "Variante entre potes : lorsqu'elle est activée, il est interdit de banquer un total de tour qui se termine par 50 (ex: un 5 isolé = 50 pts, ou As + 5 = 150 pts). Vous devez relancer jusqu'à obtenir un second 5 ou banquer un multiple rond de 100 !"
                 )
                 RuleBullet(
+                    title = "Score exact requis (pas de dépassement partiel)",
+                    body = "Lorsque « Score exact » est actif, le total de TOUS les dés scorants d'un lancer ne doit jamais dépasser la cible (${simulatedRules.targetScore} pts). Il est interdit de ne sélectionner qu'une partie des dés scorants pour tomber pile : par ex. à 4 800 / 5 000 pts, obtenir 1-1-5-X-X (250 pts → 5 050) fait immédiatement perdre le tour avec une encoche (✕). En revanche, atteindre pile ${simulatedRules.targetScore} pts permet de banquer et gagner même sur une Main pleine !"
+                )
+                RuleBullet(
                     title = "Sprint final (les 1 000 derniers points en un seul tour)",
                     body = "Variante traditionnelle : une fois arrivé à 1 000 points ou moins de la cible (ex: 4 000 pts pour une partie en 5 000), vous ne pouvez plus banquer de palier intermédiaire : il faut franchir la ligne d'arrivée en un seul tour !"
                 )

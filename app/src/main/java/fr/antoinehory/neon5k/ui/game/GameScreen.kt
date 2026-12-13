@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +58,8 @@ import fr.antoinehory.neon5k.domain.model.MatchState
 import fr.antoinehory.neon5k.domain.model.PlayerState
 import fr.antoinehory.neon5k.domain.model.PlayerType
 import fr.antoinehory.neon5k.domain.model.RollHistoryEntry
+import fr.antoinehory.neon5k.domain.model.ScoreSheetProjector
+import fr.antoinehory.neon5k.domain.model.ScoreSheetTableModel
 import fr.antoinehory.neon5k.domain.model.TurnPhase
 import fr.antoinehory.neon5k.domain.rules.FiveThousandEngine
 import fr.antoinehory.neon5k.domain.rules.ThreeStrikesMode
@@ -79,10 +81,10 @@ import fr.antoinehory.neon5k.ui.theme.LocalNeon5KColors
  * Améliorations UX / UI :
  * - Flèche retour Pixel Art (`PixelIconId.BACK`) harmonisée sur le bouton `MENU`.
  * - Carrousel de joueurs (`LazyRow`) avec centrage automatique animé sur le joueur actif (> 2 joueurs).
- * - Séparation nette et monocouche du titre du tour et du badge dynamique `+XXX PTS`.
- * - Panneau central d'historique des lancers et de la pile des Paliers & Encoches (`✕`) + modale complète.
- * - Hauteur du dock de boutons d'action strictement verrouillée (le bouton `TOUT PRENDRE` est intégré
- *   à l'en-tête du bloc de dés) afin que la ligne de dés ne saute jamais verticalement.
+ * - Séparation nette et monocouche du titre du tour et du badge dynamique `+XXX PTS` avec phrase contextuelle et alerte Chapeau.
+ * - Tableau central « Feuille de Match » (`MatchScoreSheetTable`) affichant 1 colonne par joueur, 1 ligne par tour, encoches (`✕`) et Chapeaux.
+ * - Hauteur du dock de boutons d'action strictement verrouillée (`80.dp` portrait, `76.dp` paysage, élargi si Repiquage actif)
+ *   afin que la ligne de dés ne saute jamais verticalement.
  * - Mode Paysage (`maxWidth > maxHeight`) en 2 colonnes côte à côte sans aucun défilement vertical requis.
  */
 @Composable
@@ -160,6 +162,7 @@ fun GameScreen(
         turn.phase == TurnPhase.SELECTING_DICE
 
     val isExpertMode = preferences.expertModeEnabled
+    val scoreSheetModel = remember(match) { ScoreSheetProjector.build(match) }
 
     val screenModifier = if (preferences.keepScreenOn) {
         modifier.fillMaxSize().keepScreenOn()
@@ -232,29 +235,26 @@ fun GameScreen(
                         TurnStatusPanel(
                             match = match,
                             activePlayer = activePlayer,
+                            scoreSheetModel = scoreSheetModel,
                             isBotThinking = uiState.isBotThinking,
                             isBotPaused = uiState.isBotPaused,
                             errorBannerFr = uiState.errorBannerFr,
                             isExpertMode = isExpertMode,
                             compact = true
                         )
-                        if (isExpertMode) {
-                            TurnAndCheckpointsHistoryPanel(
-                                match = match,
-                                activePlayer = activePlayer,
-                                maxEntriesVisible = 2,
-                                onOpenFullHistory = {
-                                    triggerHaptic()
-                                    onEvent(GameUiEvent.ToggleHistoryDialog)
-                                },
-                                modifier = Modifier.weight(1f, fill = true)
-                            )
-                        } else if (match.rules.threeStrikesMode != ThreeStrikesMode.DISABLED) {
-                            SimpleNotchesStrip(
-                                activePlayer = activePlayer,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
+                        MatchScoreSheetTable(
+                            match = match,
+                            tableModel = scoreSheetModel,
+                            isExpertMode = isExpertMode,
+                            compact = true,
+                            onOpenFullHistory = {
+                                triggerHaptic()
+                                onEvent(GameUiEvent.ToggleHistoryDialog)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = true)
+                        )
                     }
                 }
 
@@ -365,6 +365,7 @@ fun GameScreen(
                     TurnStatusPanel(
                         match = match,
                         activePlayer = activePlayer,
+                        scoreSheetModel = scoreSheetModel,
                         isBotThinking = uiState.isBotThinking,
                         isBotPaused = uiState.isBotPaused,
                         errorBannerFr = uiState.errorBannerFr,
@@ -373,28 +374,21 @@ fun GameScreen(
                     )
                 }
 
-                // 2. Zone Centrale : Historique + Paliers (Expert) ou bandeau Encoches compact (Épuré)
-                if (isExpertMode) {
-                    TurnAndCheckpointsHistoryPanel(
-                        match = match,
-                        activePlayer = activePlayer,
-                        maxEntriesVisible = 3,
-                        onOpenFullHistory = {
-                            triggerHaptic()
-                            onEvent(GameUiEvent.ToggleHistoryDialog)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp)
-                    )
-                } else if (match.rules.threeStrikesMode != ThreeStrikesMode.DISABLED) {
-                    SimpleNotchesStrip(
-                        activePlayer = activePlayer,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp)
-                    )
-                }
+                // 2. Zone Centrale : Tableau « Feuille de Match » (1 colonne / joueur, 1 ligne / tour, encoches & Chapeaux)
+                MatchScoreSheetTable(
+                    match = match,
+                    tableModel = scoreSheetModel,
+                    isExpertMode = isExpertMode,
+                    compact = false,
+                    onOpenFullHistory = {
+                        triggerHaptic()
+                        onEvent(GameUiEvent.ToggleHistoryDialog)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = true)
+                        .padding(vertical = 6.dp)
+                )
 
                 // 3. Zone Basse (verrouillée en hauteur pour que les dés ne bougent jamais)
                 Column(
@@ -800,6 +794,7 @@ private fun AutoCenteredPlayerCarousel(
 private fun TurnStatusPanel(
     match: MatchState,
     activePlayer: PlayerState,
+    scoreSheetModel: ScoreSheetTableModel,
     isBotThinking: Boolean,
     isBotPaused: Boolean,
     errorBannerFr: String?,
@@ -808,12 +803,54 @@ private fun TurnStatusPanel(
 ) {
     val colors = LocalNeon5KColors.current
     val turn = match.turn
+    val rules = match.rules
+
+    val hasImminentBump = scoreSheetModel.imminentBumpTargetNames.isNotEmpty() &&
+        scoreSheetModel.imminentBumpScore != null
+    val canRollNext = turn.isSelectionValid && turn.selectedPoints > 0
+    val totalPot = turn.totalTurnPointsWithSelection
+    val triggersHotDice = turn.selectionTriggersHotDice
+    val bankValidationError = if (turn.phase == TurnPhase.SELECTING_DICE && canRollNext) {
+        FiveThousandEngine.validateBankConditions(
+            player = activePlayer,
+            totalTurnPoints = totalPot,
+            triggersHotDice = triggersHotDice,
+            rules = rules
+        )
+    } else {
+        null
+    }
+
+    val contextLine = when {
+        isBotThinking -> "⚡ ${activePlayer.name} calcule sa trajectoire optimale..."
+        isBotPaused && activePlayer.type != PlayerType.HUMAN ->
+            "⏸ Pause active sur le tour de ${activePlayer.name} — [Pas à pas] ou [Reprendre]"
+        hasImminentBump ->
+            "⚡ CHAPEAU sur ${scoreSheetModel.imminentBumpTargetNames.joinToString(", ")} à ${scoreSheetModel.imminentBumpScore} pts !"
+        activePlayer.type == PlayerType.HUMAN && turn.phase == TurnPhase.SELECTING_DICE -> when {
+            !canRollNext -> "Touchez au moins un dé scorant (ou « TOUT PRENDRE ») pour activer Relancer / Banquer."
+            bankValidationError != null -> "Relance requise : ${formatShortBankReason(activePlayer, totalPot, triggersHotDice, rules)}"
+            rules.exactFinishRequired && activePlayer.score + totalPot == rules.targetScore ->
+                "★ SCORE EXACT ${rules.targetScore} pts — Banquez pour la victoire !"
+            else -> "Projection si banque : ${activePlayer.score + totalPot} / ${rules.targetScore} pts"
+        }
+        else -> turn.statusMessageFr
+    }
+
+    val contextColor = when {
+        turn.phase == TurnPhase.BUSTED || turn.phase == TurnPhase.OVERFLOW_BUSTED -> colors.alertNeon
+        hasImminentBump -> colors.alertNeon
+        activePlayer.type == PlayerType.HUMAN && turn.phase == TurnPhase.SELECTING_DICE && bankValidationError != null -> colors.alertNeon
+        rules.exactFinishRequired && activePlayer.score + totalPot == rules.targetScore && canRollNext -> colors.secondaryNeon
+        else -> colors.textPrimary
+    }
 
     CyberPanel(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = when (turn.phase) {
-            TurnPhase.BUSTED, TurnPhase.OVERFLOW_BUSTED -> colors.alertNeon
-            TurnPhase.HOT_DICE_MANDATORY_REROLL -> colors.secondaryNeon
+        borderColor = when {
+            turn.phase == TurnPhase.BUSTED || turn.phase == TurnPhase.OVERFLOW_BUSTED -> colors.alertNeon
+            hasImminentBump -> colors.alertNeon
+            turn.phase == TurnPhase.HOT_DICE_MANDATORY_REROLL -> colors.secondaryNeon
             else -> colors.primaryNeon
         }
     ) {
@@ -872,18 +909,10 @@ private fun TurnStatusPanel(
             }
 
             Text(
-                text = if (isBotThinking) {
-                    "⚡ ${activePlayer.name} calcule sa trajectoire optimale..."
-                } else if (isBotPaused && activePlayer.type != PlayerType.HUMAN) {
-                    "⏸ Pause active sur le tour de ${activePlayer.name} — utilisez [Pas à pas] ou [Reprendre]"
-                } else {
-                    turn.statusMessageFr
-                },
+                text = contextLine,
                 style = MaterialTheme.typography.bodyMedium,
-                color = when (turn.phase) {
-                    TurnPhase.BUSTED, TurnPhase.OVERFLOW_BUSTED -> colors.alertNeon
-                    else -> colors.textPrimary
-                },
+                fontWeight = if (hasImminentBump) FontWeight.Bold else FontWeight.Normal,
+                color = contextColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -900,199 +929,25 @@ private fun TurnStatusPanel(
     }
 }
 
-/**
- * Bandeau compact du **Mode Épuré** affichant uniquement les **Encoches (`✕`) & Paliers**
- * du joueur actif afin de conserver une lisibilité immédiate sans la surcharge du journal live.
- */
-@Composable
-private fun SimpleNotchesStrip(
+private fun formatShortBankReason(
     activePlayer: PlayerState,
-    modifier: Modifier = Modifier
-) {
-    val colors = LocalNeon5KColors.current
-    val checkpoints = activePlayer.normalizedCheckpoints()
-    val hasDanger = activePlayer.consecutiveBusts >= 2
-
-    Row(
-        modifier = modifier
-            .background(colors.surface.copy(alpha = 0.72f), CyberCutShape)
-            .border(
-                width = 1.dp,
-                color = if (hasDanger) colors.alertNeon else colors.primaryNeon.copy(alpha = 0.4f),
-                shape = CyberCutShape
-            )
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = "ENCOCHES :",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = if (hasDanger) colors.alertNeon else colors.secondaryNeon
-        )
-        if (checkpoints.isEmpty()) {
-            val zeroStrikes = buildStrikesString(activePlayer.consecutiveBusts)
-            CheckpointChip(
-                label = "0 pt [$zeroStrikes]",
-                isCurrent = true,
-                hasDangerStrikes = hasDanger
-            )
-        } else {
-            checkpoints.forEachIndexed { idx, cp ->
-                val isTop = idx == checkpoints.lastIndex
-                val strikesCount = if (isTop) activePlayer.consecutiveBusts else cp.strikes
-                val strikesStr = buildStrikesString(strikesCount)
-                CheckpointChip(
-                    label = "${if (isTop) "▶ " else ""}${cp.score} [$strikesStr]",
-                    isCurrent = isTop,
-                    hasDangerStrikes = strikesCount >= 2
-                )
-            }
-        }
-    }
-}
-
-/**
- * Panneau central affichant :
- * 1. L'échelle des **Paliers & Encoches (`✕`)** du joueur actif (indispensable pour évaluer le risque de chute en cascade !).
- * 2. Les derniers lancers et actions de la partie en direct + bouton d'ouverture de la modale complète.
- */
-@Composable
-private fun TurnAndCheckpointsHistoryPanel(
-    match: MatchState,
-    activePlayer: PlayerState,
-    maxEntriesVisible: Int,
-    onOpenFullHistory: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = LocalNeon5KColors.current
-    val checkpoints = activePlayer.normalizedCheckpoints()
-    val recentLogs = match.rollHistoryLog.takeLast(maxEntriesVisible).asReversed()
-
-    CyberPanel(
-        modifier = modifier.fillMaxWidth(),
-        borderColor = colors.primaryNeon.copy(alpha = 0.45f)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "PALIERS (✕) & HISTORIQUE DES LANCERS",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.primaryNeon,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Box(
-                    modifier = Modifier
-                        .background(colors.background.copy(alpha = 0.7f), CyberCutShape)
-                        .border(1.dp, colors.secondaryNeon.copy(alpha = 0.6f), CyberCutShape)
-                        .clickable(onClick = onOpenFullHistory)
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = "TOUT VOIR (${match.rollHistoryLog.size})",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.secondaryNeon
-                    )
-                }
-            }
-
-            // Barre horizontale des Paliers & Encoches (✕) du joueur actif
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${activePlayer.name} :",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.secondaryNeon
-                )
-                if (checkpoints.isEmpty()) {
-                    val zeroStrikes = buildStrikesString(activePlayer.consecutiveBusts)
-                    CheckpointChip(
-                        label = "0 pt [$zeroStrikes]",
-                        isCurrent = true,
-                        hasDangerStrikes = activePlayer.consecutiveBusts >= 2
-                    )
-                } else {
-                    checkpoints.forEachIndexed { idx, cp ->
-                        val isTop = idx == checkpoints.lastIndex
-                        val strikesStr = buildStrikesString(if (isTop) activePlayer.consecutiveBusts else cp.strikes)
-                        val danger = (if (isTop) activePlayer.consecutiveBusts else cp.strikes) >= 2
-                        CheckpointChip(
-                            label = "${if (isTop) "▶ " else ""}${cp.score} [$strikesStr]",
-                            isCurrent = isTop,
-                            hasDangerStrikes = danger
-                        )
-                    }
-                }
-            }
-
-            // Derniers lancers de la partie
-            if (recentLogs.isEmpty()) {
-                Text(
-                    text = "Aucun lancer effectué dans cette partie. Lancez les dés pour démarrer le journal !",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    recentLogs.forEach { entry ->
-                        CompactRollLogRow(entry = entry)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CheckpointChip(
-    label: String,
-    isCurrent: Boolean,
-    hasDangerStrikes: Boolean
-) {
-    val colors = LocalNeon5KColors.current
-    val borderColor = when {
-        hasDangerStrikes -> colors.alertNeon
-        isCurrent -> colors.primaryNeon
-        else -> colors.textMuted.copy(alpha = 0.45f)
-    }
-    Box(
-        modifier = Modifier
-            .background(
-                color = if (isCurrent) colors.primaryNeon.copy(alpha = 0.14f) else colors.background.copy(alpha = 0.6f),
-                shape = CyberCutShape
-            )
-            .border(1.dp, borderColor, CyberCutShape)
-            .padding(horizontal = 7.dp, vertical = 2.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            color = when {
-                hasDangerStrikes -> colors.alertNeon
-                isCurrent -> colors.textPrimary
-                else -> colors.textMuted
-            },
-            maxLines = 1
-        )
+    totalPot: Int,
+    triggersHotDice: Boolean,
+    rules: fr.antoinehory.neon5k.domain.rules.GameRulesConfig
+): String {
+    val reachesExactWin = rules.exactFinishRequired && activePlayer.score + totalPot == rules.targetScore
+    return when {
+        triggersHotDice && rules.mandatoryRerollOnHotDice && !reachesExactWin -> "MAIN PLEINE !"
+        !activePlayer.isOpened && totalPot < rules.openingThreshold -> "OUV. ${rules.openingThreshold} PTS"
+        activePlayer.isOpened && rules.minTurnScoreAfterOpening > 0 && totalPot < rules.minTurnScoreAfterOpening ->
+            "MIN. ${rules.minTurnScoreAfterOpening} PTS"
+        rules.requireMultipleOf100ToBank && totalPot % 100 != 0 -> "ROND ×100 REQUIS"
+        rules.finalSprintLast1000InOneTurn &&
+            activePlayer.score >= rules.targetScore - 1000 &&
+            activePlayer.score + totalPot < rules.targetScore -> "SPRINT ${rules.targetScore} !"
+        rules.exactFinishRequired && activePlayer.score + totalPot > rules.targetScore ->
+            "DÉPASSE ${rules.targetScore}"
+        else -> "BANQUE BLOQUÉE"
     }
 }
 
@@ -1277,7 +1132,7 @@ private fun DiceBoardPanel(
 }
 
 /**
- * Zone de contrôles tactiles à hauteur constante (`112.dp` en portrait, `62.dp` en paysage)
+ * Zone de contrôles tactiles à hauteur constante (`80.dp` en portrait, `76.dp` en paysage, ou élargie si Repiquage actif)
  * afin que la ligne de dés au-dessus ne subisse jamais de saut vertical en cours de tour.
  */
 @Composable
@@ -1295,7 +1150,11 @@ private fun ActionControlsSection(
     val colors = LocalNeon5KColors.current
     val turn = match.turn
     val rules = match.rules
-    val fixedHeight = if (compactLandscape) 96.dp else 112.dp
+    val fixedHeight = when {
+        compactLandscape -> if (rules.piggybackEnabled) 108.dp else 76.dp
+        rules.piggybackEnabled -> 112.dp
+        else -> 80.dp
+    }
 
     Box(
         modifier = Modifier
@@ -1514,8 +1373,10 @@ private fun ActionControlsSection(
                     "RELANCER ($nextDiceCount D)"
                 }
 
+                val reachesExactWin = rules.exactFinishRequired && activePlayer.score + totalPot == rules.targetScore
                 val bankLabel = when {
                     !canRollNext -> "BANQUER"
+                    reachesExactWin -> "VICTOIRE +$totalPot"
                     triggersHotDice && rules.mandatoryRerollOnHotDice -> "MAIN PLEINE !"
                     !activePlayer.isOpened && totalPot < rules.openingThreshold ->
                         "OUV. ${rules.openingThreshold} PTS"
@@ -1536,21 +1397,6 @@ private fun ActionControlsSection(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.Bottom
                 ) {
-                    // Indication contextuelle au-dessus des 2 boutons principaux (occupe l'emplacement supérieur du dock fixe)
-                    val helperNote = when {
-                        !canRollNext -> "Touchez au moins un dé scorant (ou « TOUT PRENDRE ») pour activer Relancer / Banquer."
-                        bankValidationError != null -> "Relance requise : $bankLabel"
-                        else -> "Projection si banque : ${activePlayer.score + totalPot} / ${rules.targetScore} pts"
-                    }
-                    Text(
-                        text = helperNote,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (bankValidationError != null) colors.alertNeon else colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1600,10 +1446,13 @@ private fun ActionControlsSection(
             }
 
             TurnPhase.BUSTED, TurnPhase.OVERFLOW_BUSTED -> {
-                val label = if (turn.phase == TurnPhase.OVERFLOW_BUSTED) {
-                    "DÉPASSEMENT (> ${rules.targetScore}) — PASSER LE TOUR"
-                } else {
-                    "COUP NUL (0 PT • ENCOCHE ✕) — PASSER LE TOUR"
+                val label = when {
+                    turn.phase == TurnPhase.OVERFLOW_BUSTED ->
+                        "DÉPASSEMENT (> ${rules.targetScore}) — PASSER LE TOUR"
+                    activePlayer.score == 0 ->
+                        "COUP NUL (0 PT) — PASSER LE TOUR"
+                    else ->
+                        "COUP NUL (0 PT • ENCOCHE ✕) — PASSER LE TOUR"
                 }
                 PixelButton(
                     text = label,

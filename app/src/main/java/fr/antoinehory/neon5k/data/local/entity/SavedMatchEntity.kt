@@ -2,6 +2,7 @@ package fr.antoinehory.neon5k.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import fr.antoinehory.neon5k.domain.model.BumpedOpponentRecord
 import fr.antoinehory.neon5k.domain.model.DieState
 import fr.antoinehory.neon5k.domain.model.MatchState
 import fr.antoinehory.neon5k.domain.model.PiggybackOffer
@@ -9,7 +10,9 @@ import fr.antoinehory.neon5k.domain.model.PlayerState
 import fr.antoinehory.neon5k.domain.model.PlayerType
 import fr.antoinehory.neon5k.domain.model.RollHistoryEntry
 import fr.antoinehory.neon5k.domain.model.ScoreCheckpoint
+import fr.antoinehory.neon5k.domain.model.TurnOutcomeKind
 import fr.antoinehory.neon5k.domain.model.TurnPhase
+import fr.antoinehory.neon5k.domain.model.TurnSheetEvent
 import fr.antoinehory.neon5k.domain.model.TurnState
 import fr.antoinehory.neon5k.domain.rules.BumpOpponentMode
 import fr.antoinehory.neon5k.domain.rules.DiceScorer
@@ -162,6 +165,38 @@ fun MatchState.toEntity(
         )
     }
 
+    val turnSheetArr = JSONArray()
+    for (evt in turnSheetLog) {
+        val bumpedArr = JSONArray()
+        for (b in evt.bumpedOpponents) {
+            bumpedArr.put(
+                JSONObject().apply {
+                    put("opponentId", b.opponentId)
+                    put("opponentName", b.opponentName)
+                    put("previousScore", b.previousScore)
+                    put("newScoreAfterBump", b.newScoreAfterBump)
+                    put("strikesAfterBump", b.strikesAfterBump)
+                }
+            )
+        }
+        turnSheetArr.put(
+            JSONObject().apply {
+                put("turnNumber", evt.turnNumber)
+                put("roundNumber", evt.roundNumber)
+                put("playerIndex", evt.playerIndex)
+                put("playerId", evt.playerId)
+                put("outcome", evt.outcome.name)
+                put("deltaPoints", evt.deltaPoints)
+                put("scoreBefore", evt.scoreBefore)
+                put("scoreAfter", evt.scoreAfter)
+                put("strikesOnPalierBeforePenalty", evt.strikesOnPalierBeforePenalty)
+                put("strikesAfter", evt.strikesAfter)
+                put("triggeredThreeStrikesPenalty", evt.triggeredThreeStrikesPenalty)
+                put("bumpedOpponents", bumpedArr)
+            }
+        )
+    }
+
     val turnObj = JSONObject().apply {
         put("turnNumber", turn.turnNumber)
         put("activePlayerIndex", turn.activePlayerIndex)
@@ -175,6 +210,7 @@ fun MatchState.toEntity(
         put("usedPiggyback", turn.usedPiggyback)
         put("statusMessageFr", turn.statusMessageFr)
         put("rollHistoryLog", rollHistoryArr)
+        put("turnSheetLog", turnSheetArr)
         turn.piggybackOffer?.let { offer ->
             put(
                 "piggybackOffer",
@@ -277,6 +313,7 @@ fun SavedMatchEntity.toDomain(): MatchState {
     )
 
     val rollHistoryLog = decodeRollHistoryFromJson(turnObj.optJSONArray("rollHistoryLog"))
+    val turnSheetLog = decodeTurnSheetLogFromJson(turnObj.optJSONArray("turnSheetLog"))
 
     return MatchState(
         matchId = matchUuid,
@@ -286,7 +323,8 @@ fun SavedMatchEntity.toDomain(): MatchState {
         winnerPlayerId = winnerPlayerId,
         isInstantWin = isInstantWin,
         totalRollsInMatch = totalRollsInMatch,
-        rollHistoryLog = rollHistoryLog
+        rollHistoryLog = rollHistoryLog,
+        turnSheetLog = turnSheetLog
     )
 }
 
@@ -397,6 +435,44 @@ private fun decodeRollHistoryFromJson(arr: JSONArray?): List<RollHistoryEntry> {
             isBust = obj.optBoolean("isBust", false),
             isBank = obj.optBoolean("isBank", false),
             isHotDice = obj.optBoolean("isHotDice", false)
+        )
+    }
+}
+
+private fun decodeTurnSheetLogFromJson(arr: JSONArray?): List<TurnSheetEvent> {
+    if (arr == null) return emptyList()
+    return List(arr.length()) { idx ->
+        val obj = arr.getJSONObject(idx)
+        val bumpedArr = obj.optJSONArray("bumpedOpponents")
+        val bumped = if (bumpedArr != null) {
+            List(bumpedArr.length()) { bIdx ->
+                val bObj = bumpedArr.getJSONObject(bIdx)
+                BumpedOpponentRecord(
+                    opponentId = bObj.optInt("opponentId", 0),
+                    opponentName = bObj.optString("opponentName", ""),
+                    previousScore = bObj.optInt("previousScore", 0),
+                    newScoreAfterBump = bObj.optInt("newScoreAfterBump", 0),
+                    strikesAfterBump = bObj.optInt("strikesAfterBump", 0)
+                )
+            }
+        } else {
+            emptyList()
+        }
+        TurnSheetEvent(
+            turnNumber = obj.optInt("turnNumber", 1),
+            roundNumber = obj.optInt("roundNumber", 1),
+            playerIndex = obj.optInt("playerIndex", 0),
+            playerId = obj.optInt("playerId", 0),
+            outcome = runCatching {
+                TurnOutcomeKind.valueOf(obj.optString("outcome", TurnOutcomeKind.BANK.name))
+            }.getOrDefault(TurnOutcomeKind.BANK),
+            deltaPoints = obj.optInt("deltaPoints", 0),
+            scoreBefore = obj.optInt("scoreBefore", 0),
+            scoreAfter = obj.optInt("scoreAfter", 0),
+            strikesOnPalierBeforePenalty = obj.optInt("strikesOnPalierBeforePenalty", 0),
+            strikesAfter = obj.optInt("strikesAfter", 0),
+            triggeredThreeStrikesPenalty = obj.optBoolean("triggeredThreeStrikesPenalty", false),
+            bumpedOpponents = bumped
         )
     }
 }

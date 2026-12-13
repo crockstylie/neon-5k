@@ -5,6 +5,20 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [1.0.7] - Score Exact strict, Aide Contextuelle en haut & Feuille de Match Centrale
+- **Règle stricte du « Score exact » (`FiveThousandEngine`, `RollProbabilityTable`, `HeuristicBotPolicy`, `RulesScreen`)** :
+  - Lorsque `exactFinishRequired` est actif, tout lancer dont le total naturel des dés scorants (`maxEval.totalPoints`) dépasse la cible fait immédiatement perdre le tour (`OVERFLOW_BUSTED` + encoche `✕`) : ex. à `4 800 / 5 000 pts`, tirer `1-1-5-X-X` (`250 pts` → `5 050`) annule le tour sans permettre de ne garder que `1-1`.
+  - Atteindre pile la cible sur une Main pleine permet désormais de banquer et gagner immédiatement (`VICTOIRE +XXX`).
+  - L'IA locale (`HeuristicBotPolicy`) exploite un histogramme exact de probabilité de bust + dépassement (`RollProbabilityTable.getExactFinishOdds`).
+- **Tableau central « Feuille de Match » (`MatchScoreSheetTable`, `ScoreSheetProjector`, `SavedMatchEntity`)** :
+  - Remplacement de la zone centrale vide de `GameScreen` (Épuré & Expert, portrait & paysage) par une vraie feuille de score multi-colonnes (**1 colonne par joueur**, **1 ligne par tour `T1`, `T2`...**) avec en-tête joueurs **sticky**, auto-scroll vertical vers le tour actif et scroll horizontal au-delà de 4 joueurs.
+  - **Encoches (`✕`, `✕✕`, `✕✕✕`)** affichées directement en face de chaque palier, **effet « feuille papier »** barrant les scores dépassés ou écrasés, marqueurs de **Chapeau** (`⚡` infligé, `💥` subi, `🎯` cible imminente pendant la sélection) et **cellule active « En direct »** en pointillés (`+350…`).
+  - Persistance JSON rétro-compatible de `turnSheetLog` dans `SavedMatchEntity` (aucune migration Room requise).
+- **Aide contextuelle déplacée en haut (`GameScreen`)** :
+  - La phrase d'aide / projection de score (ainsi que la nouvelle alerte `"⚡ CHAPEAU sur <Joueur> à <Score> pts !"`) remonte dans `TurnStatusPanel`, et la hauteur fixe du dock d'actions bas est compactée (`80.dp` portrait, `76.dp` paysage, élargi si Repiquage actif) sans aucun saut vertical des dés.
+
+---
+
 ## [1.0.6] - Mode Épuré / Expert (Easter Egg #4) & Recettage Ergonomie
 - **Mode Épuré par défaut & Mode Expert (`HomeScreen`, `GameScreen`, `StatsScreen`, `CustomizationScreen`)** :
   - Interface allégée par défaut pour une lecture immédiate sur le plateau (`GameScreen` sans badge `#SHA-256`, sans bouton `LOG` ni journal verbeux, mais avec **visibilité conservée des encoches `✕`** sur les cartes joueurs et via le bandeau compact `SimpleNotchesStrip`), l'accueil (`HomeScreen`) et les statistiques (`StatsScreen` sur 3 onglets).
