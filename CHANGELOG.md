@@ -5,6 +5,17 @@ Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
 ---
 
+## [1.0.8] - Ergonomie du Plateau, Barre d'Actions sur 1 Ligne & Feuille de Match Agrandie
+- **Barre d'actions inférieure harmonisée sur 1 seule ligne (`GameScreen`)** :
+  - Hauteur constante et compacte (`52.dp` portrait, `48.dp` paysage) pour **tous** les états de jeu (Lancer, Repiquage + Lancer côte à côte, Sélection, Coup nul, Tour IA et Fin de partie).
+  - Suppression de l'espace vide au-dessus des boutons : les dés descendent au plus près du pouce sans aucun saut vertical.
+  - Mode Paysage optimisé avec ancrage du plateau de dés directement au-dessus de la barre d'actions sur 1 ligne, et bannière de victoire affichée en haut dès la fin de partie (`TurnStatusPanel`).
+- **Feuille de Match agrandie et plus lisible (`MatchScoreSheetTable`)** :
+  - Gain vertical important grâce à la compression du dock inférieur.
+  - Typographie agrandie dans tout le tableau (`12.sp`–`13.sp` pour les scores, `11.sp` pour les en-têtes/tours/encoches `✕`/indicateur live, `10.sp` pour les badges Chapeau) et colonnes scrollables élargies à `96.dp` au-delà de 4 joueurs.
+
+---
+
 ## [1.0.7] - Score Exact strict, Aide Contextuelle en haut & Feuille de Match Centrale
 - **Règle stricte du « Score exact » (`FiveThousandEngine`, `RollProbabilityTable`, `HeuristicBotPolicy`, `RulesScreen`)** :
   - Lorsque `exactFinishRequired` est actif, tout lancer dont le total naturel des dés scorants (`maxEval.totalPoints`) dépasse la cible fait immédiatement perdre le tour (`OVERFLOW_BUSTED` + encoche `✕`) : ex. à `4 800 / 5 000 pts`, tirer `1-1-5-X-X` (`250 pts` → `5 050`) annule le tour sans permettre de ne garder que `1-1`.

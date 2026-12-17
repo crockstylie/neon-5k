@@ -133,6 +133,7 @@ Légende : `[x]` Terminé | `[/]` En cours | `[ ]` À faire
         - les **indications visuelles de collision / Chapeau (« Prendre la place / Écrasement »)** lorsque `bumpOpponentMode != DISABLED` (marquage du preneur `⚡`, de l'adversaire impacté `💥` et surlignage préventif de la cible `🎯` pendant la sélection),
         - la **cellule active « En direct »** sur la ligne du tour courant (pot provisoire `+350…` en pointillés avant validation de banque ou d'encoche `✕`),
         - la persistance JSON rétro-compatible de la feuille de tours (`turnSheetLog`) dans `MatchState` / `SavedMatchEntity`
+- [x] **Recettage Ergonomie Plateau 1 ligne & Feuille de Match Agrandie (`v1.0.8 / BUILD 9`)** : harmonisation de tous les états de `ActionControlsSection` sur **1 seule ligne** à hauteur fixe (`52.dp` portrait, `48.dp` paysage — y compris Repiquage côte à côte, Tour IA et Fin de partie) pour rapprocher les dés du pouce, ancrage bas en paysage, bannière de victoire dans `TurnStatusPanel`, et agrandissement vertical + typographique (`11.sp`–`13.sp`) de `MatchScoreSheetTable`
 
 ---
 

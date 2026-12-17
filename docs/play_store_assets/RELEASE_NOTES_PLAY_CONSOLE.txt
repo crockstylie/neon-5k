@@ -1,84 +1,84 @@
 <en-US>
-✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
-• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
-• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
-• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
+✨ Neon 5K v1.0.8 — Ergonomic Board & Bigger Score Sheet:
+• Dice moved closer to your thumb: every bottom bar state (Roll, Piggyback, Selecting, Bust, Bot turn & Match End) now fits on a single compact row.
+• Bigger & clearer Match Score Sheet: expanded vertical area and larger score fonts across columns, notches (✕) & Bump markers.
+• Refined landscape layout with dice anchored above the 1-row controls and instant winner banner at match end.
 </en-US>
 <en-AU>
-✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
-• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
-• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
-• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
+✨ Neon 5K v1.0.8 — Ergonomic Board & Bigger Score Sheet:
+• Dice moved closer to your thumb: every bottom bar state (Roll, Piggyback, Selecting, Bust, Bot turn & Match End) now fits on a single compact row.
+• Bigger & clearer Match Score Sheet: expanded vertical area and larger score fonts across columns, notches (✕) & Bump markers.
+• Refined landscape layout with dice anchored above the 1-row controls and instant winner banner at match end.
 </en-AU>
 <en-CA>
-✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
-• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
-• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
-• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
+✨ Neon 5K v1.0.8 — Ergonomic Board & Bigger Score Sheet:
+• Dice moved closer to your thumb: every bottom bar state (Roll, Piggyback, Selecting, Bust, Bot turn & Match End) now fits on a single compact row.
+• Bigger & clearer Match Score Sheet: expanded vertical area and larger score fonts across columns, notches (✕) & Bump markers.
+• Refined landscape layout with dice anchored above the 1-row controls and instant winner banner at match end.
 </en-CA>
 <en-GB>
-✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
-• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
-• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
-• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
+✨ Neon 5K v1.0.8 — Ergonomic Board & Bigger Score Sheet:
+• Dice moved closer to your thumb: every bottom bar state (Roll, Piggyback, Selecting, Bust, Bot turn & Match End) now fits on a single compact row.
+• Bigger & clearer Match Score Sheet: expanded vertical area and larger score fonts across columns, notches (✕) & Bump markers.
+• Refined landscape layout with dice anchored above the 1-row controls and instant winner banner at match end.
 </en-GB>
 <en-IN>
-✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
-• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
-• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
-• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
+✨ Neon 5K v1.0.8 — Ergonomic Board & Bigger Score Sheet:
+• Dice moved closer to your thumb: every bottom bar state (Roll, Piggyback, Selecting, Bust, Bot turn & Match End) now fits on a single compact row.
+• Bigger & clearer Match Score Sheet: expanded vertical area and larger score fonts across columns, notches (✕) & Bump markers.
+• Refined landscape layout with dice anchored above the 1-row controls and instant winner banner at match end.
 </en-IN>
 <en-SG>
-✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
-• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
-• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
-• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
+✨ Neon 5K v1.0.8 — Ergonomic Board & Bigger Score Sheet:
+• Dice moved closer to your thumb: every bottom bar state (Roll, Piggyback, Selecting, Bust, Bot turn & Match End) now fits on a single compact row.
+• Bigger & clearer Match Score Sheet: expanded vertical area and larger score fonts across columns, notches (✕) & Bump markers.
+• Refined landscape layout with dice anchored above the 1-row controls and instant winner banner at match end.
 </en-SG>
 <en-ZA>
-✨ Neon 5K v1.0.7 — Live Score Sheet & Strict Exact Finish:
-• Central Match Score Sheet (1 col/player, 1 row/round): sticky header, ✕ strike notches beside each score, struck-out past scores, live pulsing turn cell & Bump markers (⚡/💥/🎯).
-• Helper line & imminent Bump alert moved to the top panel for a compact bottom bar.
-• Strict Exact Finish: overshooting the target on a full scoring roll forfeits the turn (exact hot-dice win allowed!).
+✨ Neon 5K v1.0.8 — Ergonomic Board & Bigger Score Sheet:
+• Dice moved closer to your thumb: every bottom bar state (Roll, Piggyback, Selecting, Bust, Bot turn & Match End) now fits on a single compact row.
+• Bigger & clearer Match Score Sheet: expanded vertical area and larger score fonts across columns, notches (✕) & Bump markers.
+• Refined landscape layout with dice anchored above the 1-row controls and instant winner banner at match end.
 </en-ZA>
 <es-419>
-✨ Neon 5K v1.0.7 — Hoja de Puntuación y Final Exacto:
-• Nueva tabla central por jugador y ronda: encabezado fijo, marcas ✕ frente a cada puntaje, tachado estilo papel en puntajes pasados, celda activa en vivo y avisos de Sombrero/Empujón (⚡/💥/🎯).
-• Ayuda contextual y alerta de Sombrero movidas arriba para compactar la barra inferior.
-• Final Exacto estricto: pasarse con el total natural de los dados pierde el turno (victoria exacta con mano llena permitida).
+✨ Neon 5K v1.0.8 — Tablero ergonómico y Hoja de Puntuación ampliada:
+• Dados más cerca del pulgar: toda la barra inferior ahora ocupa 1 sola línea compacta en cada estado (Lanzar, Enganche, Selección, Fallo, Turno IA y Fin de partida).
+• Hoja de Puntuación más grande y legible: mayor altura disponible y puntajes con tipografía más grande (casillas, marcas ✕ y avisos de Sombrero).
+• Modo horizontal optimizado con dados junto a los botones y aviso de victoria arriba.
 </es-419>
 <es-ES>
-✨ Neon 5K v1.0.7 — Hoja de Puntuación y Final Exacto:
-• Nueva tabla central por jugador y ronda: cabecera fija, marcas ✕ junto a cada puntuación, tachado tipo papel en puntuaciones pasadas, celda activa en vivo y avisos de Sombrero (⚡/💥/🎯).
-• Ayuda contextual y alerta de Sombrero movidas arriba para compactar la barra inferior.
-• Final Exacto estricto: pasarse con el total natural de los dados pierde el turno (victoria exacta con mano llena permitida).
+✨ Neon 5K v1.0.8 — Tablero ergonómico y Hoja de Puntuación ampliada:
+• Dados más cerca del pulgar: toda la barra inferior ocupa ahora 1 sola línea compacta en cada estado (Lanzar, Enganche, Selección, Nulo, Turno IA y Fin de partida).
+• Hoja de Puntuación más grande y legible: mayor altura disponible y puntuaciones con texto más grande (casillas, marcas ✕ y avisos de Sombrero).
+• Modo horizontal optimizado con dados junto a los botones y aviso de victoria arriba.
 </es-ES>
 <es-US>
-✨ Neon 5K v1.0.7 — Hoja de Puntuación y Final Exacto:
-• Nueva tabla central por jugador y ronda: encabezado fijo, marcas ✕ frente a cada puntaje, tachado estilo papel en puntajes pasados, celda activa en vivo y avisos de Sombrero/Empujón (⚡/💥/🎯).
-• Ayuda contextual y alerta de Sombrero movidas arriba para compactar la barra inferior.
-• Final Exacto estricto: pasarse con el total natural de los dados pierde el turno (victoria exacta con mano llena permitida).
+✨ Neon 5K v1.0.8 — Tablero ergonómico y Hoja de Puntuación ampliada:
+• Dados más cerca del pulgar: toda la barra inferior ahora ocupa 1 sola línea compacta en cada estado (Lanzar, Enganche, Selección, Fallo, Turno IA y Fin de partida).
+• Hoja de Puntuación más grande y legible: mayor altura disponible y puntajes con tipografía más grande (casillas, marcas ✕ y avisos de Sombrero).
+• Modo horizontal optimizado con dados junto a los botones y aviso de victoria arriba.
 </es-US>
 <fr-CA>
-✨ Neon 5K v1.0.7 — Feuille de Match & Score Exact strict :
-• Nouveau tableau central (1 colonne/joueur, 1 ligne/tour) : en-tête fixe, encoches ✕ en face de chaque score, anciens scores barrés, cellule active en direct et marqueurs Chapeau (⚡/💥/🎯).
-• Phrase d'aide et alerte Chapeau remontées en haut pour un dock d'actions plus compact.
-• Score Exact strict : dépasser la cible sur la totalité du lancer fait perdre le tour (victoire exacte autorisée sur Main pleine).
+✨ Neon 5K v1.0.8 — Plateau ergonomique & Feuille de Match agrandie :
+• Dés abaissés près du pouce : la barre du bas tient sur 1 seule ligne pour tous les états (Lancer, Repiquage, Sélection, Coup nul, IA et Fin de partie).
+• Feuille de Match plus grande et plus lisible : hauteur étendue et scores agrandis (cases, en-têtes, encoches ✕ et Chapeaux).
+• Paysage optimisé avec dés juste au-dessus des boutons et bannière de victoire en haut.
 </fr-CA>
 <fr-FR>
-✨ Neon 5K v1.0.7 — Feuille de Match & Score Exact strict :
-• Nouveau tableau central (1 colonne/joueur, 1 ligne/tour) : en-tête fixe, encoches ✕ en face de chaque score, anciens scores barrés, cellule active en direct et marqueurs Chapeau (⚡/💥/🎯).
-• Phrase d'aide et alerte Chapeau remontées en haut pour un dock d'actions plus compact.
-• Score Exact strict : dépasser la cible sur la totalité du lancer fait perdre le tour (victoire exacte autorisée sur Main pleine).
+✨ Neon 5K v1.0.8 — Plateau ergonomique & Feuille de Match agrandie :
+• Dés abaissés près du pouce : la barre du bas tient sur 1 seule ligne pour tous les états (Lancer, Repiquage, Sélection, Coup nul, IA et Fin de partie).
+• Feuille de Match plus grande et plus lisible : hauteur étendue et scores agrandis (cases, en-têtes, encoches ✕ et Chapeaux).
+• Paysage optimisé avec dés juste au-dessus des boutons et bannière de victoire en haut.
 </fr-FR>
 <pt-BR>
-✨ Neon 5K v1.0.7 — Folha de Pontuação e Final Exato:
-• Nova tabela central (1 coluna/jogador, 1 linha/rodada): cabeçalho fixo, marcas ✕ ao lado de cada pontuação, risco estilo papel em pontos antigos, célula ativa ao vivo e avisos de Chapéu (⚡/💥/🎯).
-• Ajuda contextual e alerta de Chapéu movidos para o topo para compactar a barra inferior.
-• Final Exato estrito: passar da meta no total natural da jogada perde o turno (vitória exata na mão cheia liberada).
+✨ Neon 5K v1.0.8 — Tabuleiro ergonômico e Folha de Pontuação maior:
+• Dados mais perto do polegar: a barra inferior agora cabe em 1 única linha compacta em todos os estados (Jogar, Repique, Seleção, Zero, Turno IA e Fim de jogo).
+• Folha de Pontuação maior e mais legível: área vertical ampliada e fontes maiores para pontos, marcas ✕ e avisos de Chapéu.
+• Modo paisagem refinado com dados logo acima dos botões e aviso de vitória no topo.
 </pt-BR>
 <pt-PT>
-✨ Neon 5K v1.0.7 — Folha de Pontuação e Final Exato:
-• Nova tabela central (1 coluna/jogador, 1 linha/ronda): cabeçalho fixo, marcas ✕ junto a cada pontuação, rasura estilo papel em pontos antigos, célula ativa ao vivo e avisos de Chapéu (⚡/💥/🎯).
-• Ajuda contextual e alerta de Chapéu movidos para o topo para compactar a barra inferior.
-• Final Exato estrito: ultrapassar a meta no total natural do lançamento perde a vez (vitória exata em mão cheia permitida).
+✨ Neon 5K v1.0.8 — Tabuleiro ergonómico e Folha de Pontuação maior:
+• Dados mais perto do polegar: a barra inferior cabe agora numa única linha compacta em todos os estados (Lançar, Repique, Seleção, Nulo, Turno IA e Fim de jogo).
+• Folha de Pontuação maior e mais legível: área vertical ampliada e texto maior para pontos, marcas ✕ e avisos de Chapéu.
+• Modo paisagem refinado com dados logo acima dos botões e aviso de vitória no topo.
 </pt-PT>
