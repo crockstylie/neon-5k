@@ -137,7 +137,8 @@ fun MatchScoreSheetTable(
                 ) {
                     Text(
                         text = if (isExpertMode) "FEUILLE // ${players.size}J" else "FEUILLE DE MATCH",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontSize = if (compact) 11.sp else 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.primaryNeon,
                         maxLines = 1,
@@ -183,12 +184,12 @@ fun MatchScoreSheetTable(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                val turnColWidth = 34.dp
+                val turnColWidth = if (compact) 34.dp else 38.dp
                 val needsHorizontalScroll = players.size > 4
                 val playerColWidth: Dp = if (needsHorizontalScroll) {
-                    84.dp
+                    96.dp
                 } else {
-                    ((maxWidth - turnColWidth) / players.size.coerceAtLeast(1)).coerceAtLeast(62.dp)
+                    ((maxWidth - turnColWidth) / players.size.coerceAtLeast(1)).coerceAtLeast(66.dp)
                 }
                 val totalTableWidth = if (needsHorizontalScroll) {
                     turnColWidth + playerColWidth * players.size
@@ -252,6 +253,7 @@ fun MatchScoreSheetTable(
                         ) { row ->
                             ScoreSheetDataRow(
                                 row = row,
+                                playersCount = players.size,
                                 activeColIndex = activeColIndex,
                                 isMatchFinished = match.isFinished,
                                 turnColWidth = turnColWidth,
@@ -281,7 +283,7 @@ fun MatchScoreSheetTable(
                 Text(
                     text = legendParts.joinToString("  •  "),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 9.sp,
+                    fontSize = 10.sp,
                     color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -305,7 +307,7 @@ private fun SheetRuleChip(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 9.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = accent,
             maxLines = 1
@@ -335,13 +337,13 @@ private fun ScoreSheetHeaderRow(
             modifier = Modifier
                 .width(turnColWidth)
                 .fillMaxHeight()
-                .padding(vertical = if (compact) 3.dp else 4.dp),
+                .padding(vertical = if (compact) 4.dp else 5.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "#",
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 9.sp,
+                fontSize = if (compact) 10.sp else 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.textMuted,
                 maxLines = 1
@@ -374,14 +376,14 @@ private fun ScoreSheetHeaderRow(
                             strokeWidth = 1f
                         )
                     }
-                    .padding(horizontal = 3.dp, vertical = if (compact) 3.dp else 4.dp),
+                    .padding(horizontal = 4.dp, vertical = if (compact) 4.dp else 5.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = if (isTarget) "🎯 ${player.name.uppercase()}" else player.name.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = if (compact) 9.sp else 10.sp,
+                        fontSize = if (compact) 10.sp else 11.sp,
                         fontWeight = if (isActive || isTarget) FontWeight.ExtraBold else FontWeight.Bold,
                         color = nameColor,
                         maxLines = 1,
@@ -391,8 +393,8 @@ private fun ScoreSheetHeaderRow(
                     Text(
                         text = "${player.score}",
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = if (compact) 11.sp else 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         color = if (isTarget) colors.alertNeon else if (isActive) colors.secondaryNeon else colors.textMuted,
                         maxLines = 1
                     )
@@ -405,6 +407,7 @@ private fun ScoreSheetHeaderRow(
 @Composable
 private fun ScoreSheetDataRow(
     row: ScoreSheetRowModel,
+    playersCount: Int,
     activeColIndex: Int,
     isMatchFinished: Boolean,
     turnColWidth: Dp,
@@ -430,13 +433,13 @@ private fun ScoreSheetDataRow(
             modifier = Modifier
                 .width(turnColWidth)
                 .fillMaxHeight()
-                .padding(vertical = if (compact) 3.dp else 4.dp),
+                .padding(vertical = if (compact) 4.dp else 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = row.label,
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 9.sp,
+                fontSize = if (compact) 10.sp else 11.sp,
                 fontWeight = if (row.isCurrentRound) FontWeight.ExtraBold else FontWeight.Medium,
                 color = if (row.isCurrentRound) colors.primaryNeon else colors.textMuted,
                 maxLines = 1
@@ -447,6 +450,7 @@ private fun ScoreSheetDataRow(
             val isActiveColumn = !isMatchFinished && cell.playerIndex == activeColIndex
             ScoreSheetCell(
                 cell = cell,
+                playersCount = playersCount,
                 isActiveColumn = isActiveColumn,
                 colWidth = playerColWidth,
                 compact = compact,
@@ -459,6 +463,7 @@ private fun ScoreSheetDataRow(
 @Composable
 private fun ScoreSheetCell(
     cell: ScoreSheetCellModel,
+    playersCount: Int,
     isActiveColumn: Boolean,
     colWidth: Dp,
     compact: Boolean,
@@ -495,14 +500,14 @@ private fun ScoreSheetCell(
                     )
                 }
             }
-            .padding(horizontal = 3.dp, vertical = if (compact) 3.dp else 4.dp),
+            .padding(horizontal = 4.dp, vertical = if (compact) 4.dp else 6.dp),
         contentAlignment = Alignment.Center
     ) {
         if (cell.isEmpty) {
             Text(
                 text = "·",
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 9.sp,
+                fontSize = if (compact) 10.sp else 11.sp,
                 color = colors.textMuted.copy(alpha = 0.35f)
             )
         } else {
@@ -513,6 +518,7 @@ private fun ScoreSheetCell(
                 cell.palierTokens.forEach { token ->
                     PalierTokenChip(
                         token = token,
+                        playersCount = playersCount,
                         compact = compact
                     )
                 }
@@ -533,6 +539,7 @@ private fun ScoreSheetCell(
 @Composable
 private fun PalierTokenChip(
     token: ScoreSheetPalierToken,
+    playersCount: Int,
     compact: Boolean
 ) {
     val colors = LocalNeon5KColors.current
@@ -555,6 +562,11 @@ private fun PalierTokenChip(
         wasCrushed || token.wasLostToThreeStrikes -> colors.alertNeon.copy(alpha = 0.72f)
         else -> colors.textMuted.copy(alpha = 0.72f)
     }
+    val scoreFontSize = when {
+        compact -> 11.sp
+        playersCount == 4 -> 12.sp
+        else -> 13.sp
+    }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
@@ -565,7 +577,7 @@ private fun PalierTokenChip(
                 Text(
                     text = strikesText,
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = if (compact) 8.sp else 9.sp,
+                    fontSize = if (compact) 10.sp else 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = colors.alertNeon,
                     maxLines = 1,
@@ -577,8 +589,8 @@ private fun PalierTokenChip(
                 style = MaterialTheme.typography.labelSmall.copy(
                     textDecoration = if (isStruckOut) TextDecoration.LineThrough else TextDecoration.None
                 ),
-                fontSize = if (compact) 9.sp else 10.sp,
-                fontWeight = if (token.isActiveCurrentScore || token.isImminentBumpTarget) FontWeight.ExtraBold else FontWeight.Normal,
+                fontSize = scoreFontSize,
+                fontWeight = if (token.isActiveCurrentScore || token.isImminentBumpTarget) FontWeight.ExtraBold else FontWeight.Medium,
                 color = scoreColor,
                 maxLines = 1,
                 softWrap = false
@@ -589,7 +601,7 @@ private fun PalierTokenChip(
             Text(
                 text = "⚡${token.inflictedBumpOnNames.joinToString(",") { it.take(5) }}",
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 8.sp,
+                fontSize = if (compact) 9.sp else 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.secondaryNeon,
                 maxLines = 1,
@@ -600,7 +612,7 @@ private fun PalierTokenChip(
             Text(
                 text = "💥${token.wasCrushedByBumpByName.take(5)}",
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 8.sp,
+                fontSize = if (compact) 9.sp else 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.alertNeon.copy(alpha = 0.85f),
                 maxLines = 1,
@@ -610,7 +622,7 @@ private fun PalierTokenChip(
             Text(
                 text = "🎯 CIBLE",
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 8.sp,
+                fontSize = if (compact) 9.sp else 10.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = colors.alertNeon,
                 maxLines = 1
@@ -652,13 +664,13 @@ private fun LiveCellIndicator(
                     style = Stroke(width = 2f, pathEffect = dashEffect)
                 )
             }
-            .padding(horizontal = 5.dp, vertical = if (compact) 1.dp else 2.dp),
+            .padding(horizontal = 6.dp, vertical = if (compact) 2.dp else 3.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            fontSize = if (compact) 8.sp else 9.sp,
+            fontSize = if (compact) 10.sp else 11.sp,
             fontWeight = FontWeight.Bold,
             color = strokeColor,
             maxLines = 1,

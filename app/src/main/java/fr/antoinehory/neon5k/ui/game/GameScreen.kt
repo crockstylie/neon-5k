@@ -83,8 +83,9 @@ import fr.antoinehory.neon5k.ui.theme.LocalNeon5KColors
  * - Carrousel de joueurs (`LazyRow`) avec centrage automatique animé sur le joueur actif (> 2 joueurs).
  * - Séparation nette et monocouche du titre du tour et du badge dynamique `+XXX PTS` avec phrase contextuelle et alerte Chapeau.
  * - Tableau central « Feuille de Match » (`MatchScoreSheetTable`) affichant 1 colonne par joueur, 1 ligne par tour, encoches (`✕`) et Chapeaux.
- * - Hauteur du dock de boutons d'action strictement verrouillée (`80.dp` portrait, `76.dp` paysage, élargi si Repiquage actif)
- *   afin que la ligne de dés ne saute jamais verticalement.
+ * - Hauteur du dock de boutons d'action strictement harmonisée sur 1 seule ligne (`52.dp` portrait, `48.dp` paysage)
+ *   pour tous les états (y compris Repiquage, tour IA et fin de partie) afin que les dés descendent au plus près du pouce
+ *   sans jamais sauter verticalement et que la Feuille de Match profite de la hauteur maximale.
  * - Mode Paysage (`maxWidth > maxHeight`) en 2 colonnes côte à côte sans aucun défilement vertical requis.
  */
 @Composable
@@ -261,7 +262,7 @@ fun GameScreen(
                 val interactiveColumn: @Composable (Modifier) -> Unit = { colMod ->
                     Column(
                         modifier = colMod.fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom)
                     ) {
                         if (showFirstRollTip) {
                             FirstRollOnboardingBanner(
@@ -287,11 +288,9 @@ fun GameScreen(
                                 onEvent(GameUiEvent.SelectAllScoring)
                             }
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
                         ActionControlsSection(
                             match = match,
                             activePlayer = activePlayer,
-                            isBotThinking = uiState.isBotThinking,
                             isBotPaused = uiState.isBotPaused,
                             leftHandedMode = preferences.leftHandedMode,
                             compactLandscape = true,
@@ -387,7 +386,7 @@ fun GameScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f, fill = true)
-                        .padding(vertical = 6.dp)
+                        .padding(vertical = 4.dp)
                 )
 
                 // 3. Zone Basse (verrouillée en hauteur pour que les dés ne bougent jamais)
@@ -424,7 +423,6 @@ fun GameScreen(
                     ActionControlsSection(
                         match = match,
                         activePlayer = activePlayer,
-                        isBotThinking = uiState.isBotThinking,
                         isBotPaused = uiState.isBotPaused,
                         leftHandedMode = preferences.leftHandedMode,
                         compactLandscape = false,
@@ -822,6 +820,10 @@ private fun TurnStatusPanel(
     }
 
     val contextLine = when {
+        match.isFinished -> {
+            val winner = match.winnerPlayer
+            "🏆 ${winner?.name ?: activePlayer.name} remporte la partie avec ${winner?.score ?: activePlayer.score} pts !"
+        }
         isBotThinking -> "⚡ ${activePlayer.name} calcule sa trajectoire optimale..."
         isBotPaused && activePlayer.type != PlayerType.HUMAN ->
             "⏸ Pause active sur le tour de ${activePlayer.name} — [Pas à pas] ou [Reprendre]"
@@ -838,6 +840,7 @@ private fun TurnStatusPanel(
     }
 
     val contextColor = when {
+        match.isFinished -> colors.secondaryNeon
         turn.phase == TurnPhase.BUSTED || turn.phase == TurnPhase.OVERFLOW_BUSTED -> colors.alertNeon
         hasImminentBump -> colors.alertNeon
         activePlayer.type == PlayerType.HUMAN && turn.phase == TurnPhase.SELECTING_DICE && bankValidationError != null -> colors.alertNeon
@@ -1132,14 +1135,14 @@ private fun DiceBoardPanel(
 }
 
 /**
- * Zone de contrôles tactiles à hauteur constante (`80.dp` en portrait, `76.dp` en paysage, ou élargie si Repiquage actif)
- * afin que la ligne de dés au-dessus ne subisse jamais de saut vertical en cours de tour.
+ * Zone de contrôles tactiles harmonisée sur **1 seule ligne** à hauteur constante (`52.dp` en portrait, `48.dp` en paysage)
+ * quel que soit l'état du tour (Lancer, Repiquage, Sélection, Coup nul, Tour IA ou Fin de partie),
+ * afin que les dés descendent au plus près du pouce sans jamais subir de saut vertical.
  */
 @Composable
 private fun ActionControlsSection(
     match: MatchState,
     activePlayer: PlayerState,
-    isBotThinking: Boolean,
     isBotPaused: Boolean,
     leftHandedMode: Boolean,
     compactLandscape: Boolean,
@@ -1150,145 +1153,111 @@ private fun ActionControlsSection(
     val colors = LocalNeon5KColors.current
     val turn = match.turn
     val rules = match.rules
-    val fixedHeight = when {
-        compactLandscape -> if (rules.piggybackEnabled) 108.dp else 76.dp
-        rules.piggybackEnabled -> 112.dp
-        else -> 80.dp
-    }
+    val fixedHeight = if (compactLandscape) 48.dp else 52.dp
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(fixedHeight),
-        contentAlignment = Alignment.BottomCenter
+        contentAlignment = Alignment.Center
     ) {
         if (match.isFinished) {
             val winner = match.winnerPlayer
-            CyberPanel(
+            Row(
                 modifier = Modifier.fillMaxSize(),
-                borderColor = colors.secondaryNeon
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp)
-                    ) {
-                        Text(
-                            text = "🏆 ${winner?.name?.uppercase() ?: "JOUEUR"}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.secondaryNeon,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${winner?.score ?: 0} pts • ${match.totalRollsInMatch} lancers",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textPrimary,
-                            maxLines = 1
-                        )
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .background(colors.secondaryNeon.copy(alpha = 0.18f), CyberCutShape)
-                                .border(1.dp, colors.secondaryNeon, CyberCutShape)
-                                .clickable {
-                                    onTriggerHaptic()
-                                    onEvent(GameUiEvent.ToggleMatchSummaryDialog)
-                                }
-                                .padding(horizontal = 8.dp, vertical = 10.dp)
-                        ) {
-                            Text(
-                                text = "RÉCAP",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.secondaryNeon
-                            )
-                        }
-                        PixelButton(
-                            text = "REVANCHE",
-                            onClick = {
-                                onTriggerHaptic()
-                                onEvent(GameUiEvent.RestartMatch)
-                            },
-                            accentColor = colors.primaryNeon
-                        )
-                        if (!compactLandscape) {
-                            PixelButton(
-                                text = "CONFIG",
-                                filled = false,
-                                onClick = {
-                                    onTriggerHaptic()
-                                    onNavigateSetup()
-                                },
-                                accentColor = colors.secondaryNeon
-                            )
-                        }
-                    }
-                }
+                PixelButton(
+                    text = "🏆 RÉCAP",
+                    tooltipText = "Afficher le récapitulatif complet (${winner?.name ?: "Joueur"} : ${winner?.score ?: 0} pts)",
+                    filled = false,
+                    accentColor = colors.secondaryNeon,
+                    onClick = {
+                        onTriggerHaptic()
+                        onEvent(GameUiEvent.ToggleMatchSummaryDialog)
+                    },
+                    modifier = Modifier.fillMaxHeight()
+                )
+                PixelButton(
+                    text = "REVANCHE",
+                    tooltipText = "Relancer une partie avec les mêmes joueurs et règles",
+                    accentColor = colors.primaryNeon,
+                    onClick = {
+                        onTriggerHaptic()
+                        onEvent(GameUiEvent.RestartMatch)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                PixelButton(
+                    text = "CONFIG",
+                    tooltipText = "Modifier les joueurs ou les règles de la partie",
+                    filled = false,
+                    accentColor = colors.secondaryNeon,
+                    onClick = {
+                        onTriggerHaptic()
+                        onNavigateSetup()
+                    },
+                    modifier = Modifier.fillMaxHeight()
+                )
             }
             return@Box
         }
 
         if (activePlayer.type != PlayerType.HUMAN) {
-            CyberPanel(
+            val statusAccent = if (isBotPaused) colors.alertNeon else colors.secondaryNeon
+            Row(
                 modifier = Modifier.fillMaxSize(),
-                borderColor = if (isBotPaused) colors.alertNeon else colors.secondaryNeon
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(colors.surface, CyberCutShape)
+                        .border(1.dp, statusAccent.copy(alpha = 0.75f), CyberCutShape)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 8.dp)
-                    ) {
-                        Text(
-                            text = "TOUR DE ${activePlayer.name.uppercase()}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = if (isBotPaused) colors.alertNeon else colors.secondaryNeon,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (isBotPaused) "Pause active • inspectez les dés ou avancez pas à pas" else if (isBotThinking) "IA en cours de réflexion..." else "Tour IA en cours...",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textMuted,
-                            maxLines = 1
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PixelButton(
-                            text = if (isBotPaused) "▶ REPRENDRE" else "⏸ PAUSE IA",
-                            accentColor = if (isBotPaused) colors.primaryNeon else colors.alertNeon,
-                            filled = isBotPaused,
-                            onClick = {
-                                onTriggerHaptic()
-                                onEvent(GameUiEvent.ToggleBotPause)
-                            }
-                        )
-                        if (isBotPaused) {
-                            PixelButton(
-                                text = "⏭ PAS À PAS",
-                                accentColor = colors.secondaryNeon,
-                                filled = false,
-                                onClick = {
-                                    onTriggerHaptic()
-                                    onEvent(GameUiEvent.StepBotTurn)
-                                }
-                            )
-                        }
-                    }
+                    Text(
+                        text = if (isBotPaused) {
+                            "⏸ ${activePlayer.name.uppercase()}"
+                        } else {
+                            "⚡ ${activePlayer.name.uppercase()}"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = statusAccent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                PixelButton(
+                    text = if (isBotPaused) "▶ REPRENDRE" else "⏸ PAUSE IA",
+                    tooltipText = if (isBotPaused) "Reprendre le tour automatique de l'IA" else "Mettre en pause le tour de l'IA",
+                    accentColor = if (isBotPaused) colors.primaryNeon else colors.alertNeon,
+                    filled = isBotPaused,
+                    onClick = {
+                        onTriggerHaptic()
+                        onEvent(GameUiEvent.ToggleBotPause)
+                    },
+                    modifier = Modifier.fillMaxHeight()
+                )
+                if (isBotPaused) {
+                    PixelButton(
+                        text = "⏭ PAS",
+                        tooltipText = "Exécuter une seule action de l'IA (pas à pas)",
+                        accentColor = colors.secondaryNeon,
+                        filled = false,
+                        onClick = {
+                            onTriggerHaptic()
+                            onEvent(GameUiEvent.StepBotTurn)
+                        },
+                        modifier = Modifier.fillMaxHeight()
+                    )
                 }
             }
             return@Box
@@ -1297,22 +1266,50 @@ private fun ActionControlsSection(
         when (turn.phase) {
             TurnPhase.AWAITING_INITIAL_ROLL -> {
                 val offer = turn.piggybackOffer
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Bottom
-                ) {
-                    if (offer != null && rules.piggybackEnabled && activePlayer.isOpened) {
-                        PixelButton(
-                            text = "REPIQUER +${offer.inheritedPoints} PTS (${offer.remainingDiceCount} DÉS)",
-                            onClick = {
-                                onTriggerHaptic()
-                                onEvent(GameUiEvent.AcceptPiggybackAndRoll())
-                            },
-                            accentColor = colors.secondaryNeon,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
+                if (offer != null && rules.piggybackEnabled && activePlayer.isOpened) {
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val piggyBtn: @Composable (Modifier) -> Unit = { mod ->
+                            PixelButton(
+                                text = "REPIQ. +${offer.inheritedPoints} (${offer.remainingDiceCount}D)",
+                                tooltipText = "Repiquer +${offer.inheritedPoints} pts avec ${offer.remainingDiceCount} dés",
+                                onClick = {
+                                    onTriggerHaptic()
+                                    onEvent(GameUiEvent.AcceptPiggybackAndRoll())
+                                },
+                                accentColor = colors.secondaryNeon,
+                                modifier = mod
+                            )
+                        }
+                        val rollBtn: @Composable (Modifier) -> Unit = { mod ->
+                            EntropyRollButton(
+                                text = "LANCER (${rules.diceCount}D)",
+                                accentColor = colors.primaryNeon,
+                                onRollWithTouchEntropy = { x, y, durationMs ->
+                                    onTriggerHaptic()
+                                    onEvent(
+                                        GameUiEvent.RollDice(
+                                            touchX = x,
+                                            touchY = y,
+                                            pressDurationMs = durationMs
+                                        )
+                                    )
+                                },
+                                modifier = mod
+                            )
+                        }
+                        if (leftHandedMode) {
+                            rollBtn(Modifier.weight(1f).fillMaxHeight())
+                            piggyBtn(Modifier.weight(1f).fillMaxHeight())
+                        } else {
+                            piggyBtn(Modifier.weight(1f).fillMaxHeight())
+                            rollBtn(Modifier.weight(1f).fillMaxHeight())
+                        }
                     }
+                } else {
                     EntropyRollButton(
                         text = "LANCER (${rules.diceCount} DÉS)",
                         accentColor = colors.primaryNeon,
@@ -1326,7 +1323,7 @@ private fun ActionControlsSection(
                                 )
                             )
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
             }
@@ -1345,7 +1342,7 @@ private fun ActionControlsSection(
                             )
                         )
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 
@@ -1393,54 +1390,50 @@ private fun ActionControlsSection(
                     else -> "BANQUER +$totalPot"
                 }
 
-                Column(
+                Row(
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Bottom
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        val bankBtn: @Composable (Modifier) -> Unit = { mod ->
-                            PixelButton(
-                                text = bankLabel,
-                                enabled = canBank,
-                                filled = false,
-                                accentColor = colors.secondaryNeon,
-                                onClick = {
-                                    onTriggerHaptic()
-                                    onEvent(GameUiEvent.BankTurn)
-                                },
-                                modifier = mod
-                            )
-                        }
+                    val bankBtn: @Composable (Modifier) -> Unit = { mod ->
+                        PixelButton(
+                            text = bankLabel,
+                            enabled = canBank,
+                            filled = false,
+                            accentColor = colors.secondaryNeon,
+                            onClick = {
+                                onTriggerHaptic()
+                                onEvent(GameUiEvent.BankTurn)
+                            },
+                            modifier = mod
+                        )
+                    }
 
-                        val rollBtn: @Composable (Modifier) -> Unit = { mod ->
-                            EntropyRollButton(
-                                text = rollLabel,
-                                enabled = canRollNext,
-                                accentColor = colors.primaryNeon,
-                                onRollWithTouchEntropy = { x, y, durationMs ->
-                                    onTriggerHaptic()
-                                    onEvent(
-                                        GameUiEvent.RollDice(
-                                            touchX = x,
-                                            touchY = y,
-                                            pressDurationMs = durationMs
-                                        )
+                    val rollBtn: @Composable (Modifier) -> Unit = { mod ->
+                        EntropyRollButton(
+                            text = rollLabel,
+                            enabled = canRollNext,
+                            accentColor = colors.primaryNeon,
+                            onRollWithTouchEntropy = { x, y, durationMs ->
+                                onTriggerHaptic()
+                                onEvent(
+                                    GameUiEvent.RollDice(
+                                        touchX = x,
+                                        touchY = y,
+                                        pressDurationMs = durationMs
                                     )
-                                },
-                                modifier = mod
-                            )
-                        }
+                                )
+                            },
+                            modifier = mod
+                        )
+                    }
 
-                        if (leftHandedMode) {
-                            rollBtn(Modifier.weight(1f))
-                            bankBtn(Modifier.weight(1f))
-                        } else {
-                            bankBtn(Modifier.weight(1f))
-                            rollBtn(Modifier.weight(1f))
-                        }
+                    if (leftHandedMode) {
+                        rollBtn(Modifier.weight(1f).fillMaxHeight())
+                        bankBtn(Modifier.weight(1f).fillMaxHeight())
+                    } else {
+                        bankBtn(Modifier.weight(1f).fillMaxHeight())
+                        rollBtn(Modifier.weight(1f).fillMaxHeight())
                     }
                 }
             }
@@ -1448,20 +1441,29 @@ private fun ActionControlsSection(
             TurnPhase.BUSTED, TurnPhase.OVERFLOW_BUSTED -> {
                 val label = when {
                     turn.phase == TurnPhase.OVERFLOW_BUSTED ->
-                        "DÉPASSEMENT (> ${rules.targetScore}) — PASSER LE TOUR"
+                        "DÉPASSEMENT (> ${rules.targetScore}) • PASSER"
                     activePlayer.score == 0 ->
-                        "COUP NUL (0 PT) — PASSER LE TOUR"
+                        "COUP NUL (0 PT) • PASSER LE TOUR"
                     else ->
-                        "COUP NUL (0 PT • ENCOCHE ✕) — PASSER LE TOUR"
+                        "COUP NUL (✕) • PASSER LE TOUR"
+                }
+                val tooltip = when {
+                    turn.phase == TurnPhase.OVERFLOW_BUSTED ->
+                        "Dépassement de la cible (${rules.targetScore} pts) : passer au joueur suivant"
+                    activePlayer.score == 0 ->
+                        "Coup nul (0 pt) : passer au joueur suivant"
+                    else ->
+                        "Coup nul (0 pt • +1 encoche ✕) : passer au joueur suivant"
                 }
                 PixelButton(
                     text = label,
+                    tooltipText = tooltip,
                     accentColor = colors.alertNeon,
                     onClick = {
                         onTriggerHaptic()
                         onEvent(GameUiEvent.AcknowledgeBust)
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -1616,7 +1618,7 @@ private fun EntropyRollButton(
 
     Box(
         modifier = modifier
-            .heightIn(min = 50.dp)
+            .heightIn(min = 48.dp)
             .background(color = bgColor, shape = CyberCutShape)
             .border(
                 width = 2.dp,
@@ -1637,7 +1639,7 @@ private fun EntropyRollButton(
                     }
                 }
             }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
